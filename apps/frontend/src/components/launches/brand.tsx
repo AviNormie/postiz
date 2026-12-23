@@ -1,7 +1,7 @@
 // Fork change (FORK_CHANGES.md): the brand and the AGPL source link on the
 // pages a customer sees. Read on the server at runtime, so one image serves
 // any brand. Client components get the name through useVariables().brandName
-export const brandName = process.env.NEXT_PUBLIC_BRAND_NAME || 'Marketo';
+export const brandName = process.env.NEXT_PUBLIC_BRAND_NAME || 'Marketer';
 
 export const SourceLink = () => (
   <a

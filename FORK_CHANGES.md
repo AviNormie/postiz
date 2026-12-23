@@ -6,7 +6,7 @@ This repository is a public fork of [gitroomhq/postiz-app](https://github.com/gi
 
 **Why:** customers see the engine only on the connect pages, and those must show our brand, not Postiz. The rest of the app is never shown to customers and keeps the upstream branding.
 
-**How:** the brand name comes from `NEXT_PUBLIC_BRAND_NAME` (default `Marketo`), read on the server at runtime and handed to the browser through the variables context (`brandName`), so one image serves any brand. The texts use the existing translations with a `{{brand}}` value instead of the word Postiz.
+**How:** the brand name comes from `NEXT_PUBLIC_BRAND_NAME` (default `Marketer`), read on the server at runtime and handed to the browser through the variables context (`brandName`), so one image serves any brand. The texts use the existing translations with a `{{brand}}` value instead of the word Postiz.
 
 Customer-visible pages:
 - `/integrations/connect/<token>` (connect link)
