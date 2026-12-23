@@ -1,0 +1,106 @@
+# Fork changes
+
+This repository is a public fork of [gitroomhq/postiz-app](https://github.com/gitroomhq/postiz-app) (AGPL-3.0), based on `v2.31.0` (moved from `v2.30.0`; v2.31.0 adds `PUT /public/v1/posts/:id/date`). It runs as the posting engine behind a separate app; customers only see the pages that connect a social account. Every change from upstream is listed here. When merging an upstream release, re-check each entry's files and the "Re-check" notes.
+
+## 1. Brand on the connect pages
+
+**Why:** customers see the engine only on the connect pages, and those must show our brand, not Postiz. The rest of the app is never shown to customers and keeps the upstream branding.
+
+**How:** the brand name comes from `NEXT_PUBLIC_BRAND_NAME` (default `Marketo`), read on the server at runtime and handed to the browser through the variables context (`brandName`), so one image serves any brand. The texts use the existing translations with a `{{brand}}` value instead of the word Postiz.
+
+Customer-visible pages:
+- `/integrations/connect/<token>` (connect link)
+- `/integrations/social/<provider>` (OAuth return), including its page picker, confirmation, success and error screens
+
+Files:
+- `apps/frontend/src/components/launches/brand.tsx` (new): `brandName`, and the source link of change 3
+- `apps/frontend/src/app/(app)/layout.tsx`: passes `brandName` to the variables context
+- `libraries/react-shared-libraries/src/helpers/variable.context.tsx`: optional `brandName`
+- `apps/frontend/src/app/(app)/integrations/connect/layout.tsx`, `apps/frontend/src/app/(app)/integrations/social/layout.tsx`: page title `<brand> - Connect Channel`
+- `apps/frontend/src/components/launches/connect.link.tsx`: brand in the texts; the Postiz logo tile shows the brand's first letter; "Secured by" shows the brand name instead of the Postiz wordmark
+- `apps/frontend/src/components/launches/continue.integration.tsx`: brand in the confirmation title
+- `apps/frontend/src/components/new-launch/providers/continue-provider/with-continue-provider.tsx`, `.../facebook/facebook.continue.tsx`, `.../instagram/instagram.continue.tsx`: brand in the page picker
+- `apps/frontend/src/app/(app)/integrations/connect/[token]/page.tsx`: comment only
+- `libraries/react-shared-libraries/src/translation/locales/*/translation.json` (15 languages, 8 lines each): `Postiz` replaced by `{{brand}}` in `connect_link_title`, `connect_link_automate`, `connect_link_system`, `connect_link_redirect`, `connect_confirm_title`; keys renamed `back_to_postiz` -> `back_to_brand`, `not_selectable_page_not_granted_to_postiz` -> `not_selectable_page_not_granted_to_brand`, `you_did_not_grant_postiz_access_to_this_page` -> `you_did_not_grant_brand_access_to_this_page`
+- `apps/frontend/public/favicon.ico`: replaced by a plain purple rounded square (the whole app uses this file)
+
+Re-check after a merge:
+- New or changed text on those pages, in the components above or any component they start rendering, and in the translation files. Upstream translation changes to the keys above will conflict; keep `{{brand}}` and the renamed keys.
+- Any new `t()` call that uses one of the keys above must pass `brand` in its values, or the page shows a literal `{{brand}}`.
+- `grep -rni "postiz\|gitroom" ` over the files above, ignoring `@gitroom/` import paths.
+
+## 2. Polotno removed
+
+**Why:** Polotno is a paid commercial SDK and cannot ship in this fork.
+
+**How:** the `polotno` dependency, the design editor and its two entry points ("Design Media" in the media toolbar, "Editor" next to a media setting) are removed. `plontoKey` / `NEXT_PUBLIC_POLOTNO` is no longer read.
+
+Files:
+- `package.json`, `pnpm-lock.yaml` (lockfile regenerated with pnpm 10.6.1 `--lockfile-only`; this also drops Polotno's transitive packages such as `@blueprintjs/*`, `konva`, `mobx`)
+- `apps/frontend/src/components/launches/polonto.tsx`, `apps/frontend/src/components/launches/polonto/polonto.picture.generation.tsx` (deleted)
+- `apps/frontend/src/components/media/media.component.tsx`
+- `libraries/react-shared-libraries/src/helpers/variable.context.tsx`, `apps/frontend/src/app/(app)/layout.tsx`, `apps/frontend/src/app/(provider)/layout.tsx`, `apps/frontend/src/app/(extension)/layout.tsx`
+
+Left in place: `apps/frontend/src/app/polonto.css` (Blueprint CSS, not Polotno code), `NEXT_PUBLIC_POLOTNO` in `.env.example` and `docker-compose.yaml` (unused).
+
+Re-check after a merge: `grep -rn "polotno" --include=package.json --include='*.ts*' .` and `grep -c polotno pnpm-lock.yaml` must find nothing. Upstream changes to the editor files or to the media toolbar will conflict; keep them removed. If upstream adds `polotno` back to `package.json`, remove it and regenerate the lockfile.
+
+## 3. Source code link
+
+**Why:** AGPL-3.0 section 13 requires offering the source to users who interact with the program over a network.
+
+**How:** a "Source code" link at the bottom of both connect layouts, pointing at `NEXT_PUBLIC_SOURCE_URL` (default `https://github.com/AviNormie/postiz`). Set it in the deployment to the commit the image was built from (`https://github.com/AviNormie/postiz/tree/<sha>`).
+
+Files: `apps/frontend/src/components/launches/brand.tsx`, `apps/frontend/src/app/(app)/integrations/connect/layout.tsx`, `apps/frontend/src/app/(app)/integrations/social/layout.tsx`
+
+Re-check after a merge: the two layouts still render `<SourceLink />`.
+
+## 4. Container image name
+
+**Why:** images must be published to this fork's registry, not upstream's.
+
+**How:** `.github/workflows/build-containers.yml` pushes to `ghcr.io/<owner>/<repo>` in lowercase (`ghcr.io/avinormie/postiz`) instead of `ghcr.io/gitroomhq/postiz-app`, and adds a tag with the commit SHA next to the version tag and `latest`.
+
+Files: `.github/workflows/build-containers.yml`
+
+Re-check after a merge: upstream edits to this workflow will conflict, and any new step must use `$IMAGE`, not `ghcr.io/gitroomhq/postiz-app`.
+
+## 5. Moving a scheduled post back to draft could still publish it
+
+**Why:** going from scheduled to draft stopped the post's publish workflow only when Temporal's search index already listed it, about a second after the workflow started. A draft switched sooner was either marked ERROR "Already posted" or kept its workflow, which published the draft at the old date.
+
+**How:**
+- `startWorkflow` (draft path) and `deletePost` in `posts.service.ts` also terminate the workflow by its known id, `post_<postId>`, after the search-index lookup; not-found is ignored. Every draft path goes through `startWorkflow` (status change, change date of a draft, re-save as draft). The schedule path was already safe: its start uses `TERMINATE_EXISTING` on the same id.
+- `postWorkflowV113` returns quietly when it starts on a post that is already DRAFT (instead of marking it ERROR "Already posted"; the schedule call starts the workflow without waiting, so it can land after the draft switch), and returns after its sleep unless the post is still QUEUE. Both changes sit behind `patched()` (`post-draft-before-start`, `post-state-after-sleep`) so runs started before the change replay unchanged.
+
+Files: `libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts`, `apps/orchestrator/src/workflows/post-workflows/post.workflow.v1.1.3.ts`
+
+Re-check after a merge: if upstream adds a new post workflow version, move the two `patched()` checks into it (no `patched()` needed in a brand-new version) and keep the id-based terminate wherever `startWorkflow` / `deletePost` still look workflows up with `postId="..."`. Drop this entry if upstream fixes it.
+
+Upstream bug report:
+> **Switching a scheduled post to draft right after scheduling marks it ERROR or still publishes it**
+>
+> `PUT /public/v1/posts/:id/status` with `draft` (and any other path that turns a post into a draft) stops the post's workflow by searching Temporal for `postId="..." AND ExecutionStatus="Running"`. The visibility index lags about 1 to 1.5 s behind a workflow start, so a workflow started moments earlier is not found. Within ~100 ms the workflow then reads the post as DRAFT and marks it ERROR "Already posted" (20 of 20 tries); between ~0.1 and 1 s the post shows DRAFT but `post_<id>` keeps running and, after its sleep, publishes the draft at the old date, because `postWorkflowV113` does not re-read the state after sleeping. `deletePost` has the same lookup, so a just-scheduled post that is deleted keeps a sleeping workflow.
+>
+> Reproduce: create a post with `type: "schedule"` and a future date, then immediately `PUT /public/v1/posts/<id>/status` `{"status":"draft"}`. The post ends as ERROR "Already posted". With a 0.5 s gap it ends as DRAFT, but `temporal workflow describe -w post_<id>` shows it Running.
+>
+> Fix: also terminate by the known id (`client.workflow.getHandle(\`post_${postId}\`).terminate()`, ignoring not-found) in `startWorkflow`'s draft path and in `deletePost`; in the workflow, return without an error when the post is DRAFT at start, and return after the sleep unless the post is still QUEUE (behind `patched()` for running workflows).
+
+## 6. nginx answers 502 "no live upstreams" after the container starts
+
+**Why:** `var/docker/nginx.conf` proxied to `localhost:3000` and `localhost:4200`. `localhost` resolves to 127.0.0.1 and ::1, so nginx builds a two-server upstream; a request that arrives before the backend listens marks both addresses failed for `fail_timeout` (10 s), and that worker then answers 502 "no live upstreams" even after the backend is up. A single-address upstream is never marked failed.
+
+**How:** proxy to `127.0.0.1:3000` and `127.0.0.1:4200`. The backend and frontend listen on all addresses, so IPv4 loopback reaches both.
+
+Files: `var/docker/nginx.conf`
+
+Re-check after a merge: upstream changes to `proxy_pass` lines conflict; keep `127.0.0.1`.
+
+Upstream bug report:
+> **Docker image returns 502 "no live upstreams" for a while after start**
+>
+> `var/docker/nginx.conf` uses `proxy_pass http://localhost:3000/` and `http://localhost:4200/`. In the image `localhost` resolves to both 127.0.0.1 and ::1, so each location gets an implicit upstream with two servers. A request that arrives before the backend listens gets "connection refused" on both, nginx marks both unavailable for 10 s, and further requests handled by that worker fail with `502` and `no live upstreams while connecting to upstream` in the log, even once the backend is listening.
+>
+> Reproduce: start the container and poll `/api/public/v1/is-connected` (or any API path) in a loop from the moment port 5000 opens, then fire a burst of parallel requests as soon as one succeeds; some of the burst return 502 and the log shows `no live upstreams`.
+>
+> Fix: `proxy_pass http://127.0.0.1:3000/;` and `proxy_pass http://127.0.0.1:4200/;`. With one address nginx never marks the upstream unavailable.
