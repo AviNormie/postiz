@@ -1,8 +1,12 @@
 import { Metadata } from 'next';
 import { ReactNode } from 'react';
+import {
+  brandName,
+  SourceLink,
+} from '@gitroom/frontend/components/launches/brand';
 
 export const metadata: Metadata = {
-  title: 'Connect Channel',
+  title: `${brandName} - Connect Channel`,
 };
 
 export default async function ConnectLinkLayout({
@@ -13,8 +17,9 @@ export default async function ConnectLinkLayout({
   // w-full: the page can be taller than a small window, and w-screen then adds
   // a horizontal scrollbar next to the vertical one
   return (
-    <div className="bg-[#0B0A0A] flex flex-1 min-h-screen w-full">
+    <div className="bg-[#0B0A0A] flex flex-col flex-1 min-h-screen w-full">
       {children}
+      <SourceLink />
     </div>
   );
 }

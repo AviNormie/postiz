@@ -5,6 +5,7 @@ import useSWR from 'swr';
 import clsx from 'clsx';
 import { Button } from '@gitroom/react/form/button';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useCustomProviderFunction } from '@gitroom/frontend/components/launches/helpers/use.custom.provider.function';
 
 const SWR_OPTIONS = {
@@ -22,7 +23,7 @@ export interface ContinueProviderProps {
   existingId: string[];
   initialData?: any[];
   isSaving?: boolean;
-  // Shows a "Back to Postiz" button in the empty state — used by the
+  // Shows a "Back to <brand>" button in the empty state — used by the
   // full-page OAuth landing flow, which has no dialog to close
   onBack?: () => void;
   // Lets several pages be picked when the provider supports it: up to maxNew
@@ -100,6 +101,8 @@ export function withContinueProvider<TItem, TSelection>(
     } = props;
     const call = useCustomProviderFunction();
     const t = useT();
+    const { brandName } = useVariables();
+    const brand = { brand: brandName, interpolation: { escapeValue: false } };
     const isMultiple = !!multiple && !!allowMultiple;
     const isNew = useCallback(
       (item: TItem) => !connectedIds?.includes(getItemId(item)),
@@ -197,7 +200,7 @@ export function withContinueProvider<TItem, TSelection>(
           {!!onBack && (
             <div className="mt-[24px]">
               <Button type="button" onClick={onBack}>
-                {t('back_to_postiz', 'Back to Postiz')}
+                {t('back_to_brand', 'Back to {{brand}}', brand)}
               </Button>
             </div>
           )}
@@ -261,7 +264,7 @@ export function withContinueProvider<TItem, TSelection>(
                 {!!disabled && (
                   <div className="flex items-center justify-center gap-[6px] text-[12px]">
                     <span>
-                      {t(disabled.caption.key, disabled.caption.text)}
+                      {t(disabled.caption.key, disabled.caption.text, brand)}
                     </span>
                     <button
                       type="button"
@@ -270,7 +273,8 @@ export function withContinueProvider<TItem, TSelection>(
                       data-tooltip-place="bottom"
                       data-tooltip-content={t(
                         disabled.tooltip.key,
-                        disabled.tooltip.text
+                        disabled.tooltip.text,
+                        brand
                       )}
                     >
                       <svg
@@ -301,7 +305,7 @@ export function withContinueProvider<TItem, TSelection>(
           </Button>
           {!!onBack && hasDisabled && (
             <Button type="button" secondary={true} onClick={onBack}>
-              {t('back_to_postiz', 'Back to Postiz')}
+              {t('back_to_brand', 'Back to {{brand}}', brand)}
             </Button>
           )}
         </div>

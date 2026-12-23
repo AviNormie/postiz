@@ -48,12 +48,12 @@ export const InstagramContinue = withContinueProvider<
     item.disabledReason === 'not_granted'
       ? {
           caption: {
-            key: 'not_selectable_page_not_granted_to_postiz',
-            text: 'Not selectable: page not granted to Postiz',
+            key: 'not_selectable_page_not_granted_to_brand',
+            text: 'Not selectable: page not granted to {{brand}}',
           },
           tooltip: {
-            key: 'you_did_not_grant_postiz_access_to_this_page',
-            text: 'You did not grant Postiz access to this Page in the Facebook dialog.\nReconnect the channel, click Edit settings on the Facebook screen, choose to opt in to current Pages only, and tick this Page together with your other connected Pages.',
+            key: 'you_did_not_grant_brand_access_to_this_page',
+            text: 'You did not grant {{brand}} access to this Page in the Facebook dialog.\nReconnect the channel, click Edit settings on the Facebook screen, choose to opt in to current Pages only, and tick this Page together with your other connected Pages.',
           },
         }
       : undefined,

@@ -38,6 +38,7 @@ interface VariableContextInterface {
   googleAdsId?: string;
   googleAdsTrialTracking?: string;
   recaptchaSiteKey?: string;
+  brandName?: string;
 }
 const VariableContext = createContext({
   stripeClient: '',

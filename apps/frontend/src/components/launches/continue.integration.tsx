@@ -62,7 +62,7 @@ export const ContinueIntegration: FC<{
   const { push } = useRouter();
   const t = useT();
   const fetch = useFetch();
-  const { extensionId, backendUrl } = useVariables();
+  const { extensionId, backendUrl, brandName } = useVariables();
   const [error, setError] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorReturnURL, setErrorReturnURL] = useState<string | null>(null);
@@ -474,6 +474,7 @@ export const ContinueIntegration: FC<{
     const values = {
       platform: confirmState.platform,
       workspace: confirmState.workspace,
+      brand: brandName,
       interpolation: { escapeValue: false },
     };
     return (
@@ -489,7 +490,7 @@ export const ContinueIntegration: FC<{
             <h1 className="text-[24px] leading-[32px] font-semibold text-center">
               {t(
                 'connect_confirm_title',
-                'Connect your {{platform}} to the Postiz workspace "{{workspace}}"?',
+                'Connect your {{platform}} to the {{brand}} workspace "{{workspace}}"?',
                 values
               )}
             </h1>
