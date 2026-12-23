@@ -1124,6 +1124,14 @@ export class PostsService {
         }
       } catch (err) {}
 
+      // the search above lags about a second behind a start, so a workflow
+      // started moments ago is not listed yet: stop it by its id as well
+      await this._temporalService.client
+        .getRawClient()
+        ?.workflow.getHandle(`post_${post.id}`)
+        .terminate()
+        .catch(() => {});
+
       return { id: post.id };
     }
 
@@ -1167,6 +1175,13 @@ export class PostsService {
     } catch (err) {}
 
     if (state === 'DRAFT') {
+      // the search above lags about a second behind a start, so a workflow
+      // started moments ago is not listed yet: stop it by its id as well
+      await this._temporalService.client
+        .getRawClient()
+        ?.workflow.getHandle(`post_${postId}`)
+        .terminate()
+        .catch(() => {});
       return;
     }
 

@@ -7,6 +7,7 @@ import {
   sleep,
   defineSignal,
   setHandler,
+  patched,
 } from '@temporalio/workflow';
 import dayjs from 'dayjs';
 import { Integration } from '@prisma/client';
@@ -159,6 +160,16 @@ export async function postWorkflowV113({
     return;
   }
 
+  // moved back to draft before this run started: nothing to publish, and the
+  // draft must stay a draft
+  if (
+    !postNow &&
+    firstPost.state === 'DRAFT' &&
+    patched('post-draft-before-start')
+  ) {
+    return;
+  }
+
   if (!postNow && firstPost.state !== 'QUEUE') {
     await changeState(firstPost.id, 'ERROR', 'Already posted', [firstPost]);
     return;
@@ -185,6 +196,16 @@ export async function postWorkflowV113({
 
   if (!post) {
     await changeState(postId, 'ERROR', 'No Post');
+    return;
+  }
+
+  // moved to draft (or handled elsewhere) during the sleep, in case this run
+  // was not stopped
+  if (
+    !postNow &&
+    post.state !== 'QUEUE' &&
+    patched('post-state-after-sleep')
+  ) {
     return;
   }
 
