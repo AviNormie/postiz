@@ -879,8 +879,8 @@ html[dir='rtl'] [dir='ltr'] {
 
 /* The pages customers see (the connect link and the return from a platform,
    FORK_CHANGES.md change 7) wear the look the person uses in the app that
-   sent them: founder (glass over drifting colour) or cool (cream paper and
-   forest green), each by day or night. connect.skin.tsx puts the choice on the
+   sent them: founder (glass over a painting) or cool (cream paper and forest
+   green), each by day or night. connect.skin.tsx puts the choice on the
    wrapper as data-look and data-wall; with none this is founder by night, the
    app's default. The --color-* lines recolour the shared buttons and the page
    picker inside. */
@@ -890,9 +890,6 @@ html[dir='rtl'] [dir='ltr'] {
     oklch(0.3 0.05 50 / 19%),
     oklch(0.16 0.04 40 / 38%)
   );
-  --cs-blob-1: oklch(0.55 0.22 300);
-  --cs-blob-2: oklch(0.72 0.17 55);
-  --cs-blob-3: oklch(0.6 0.22 5);
   --cs-card: oklch(0.24 0.035 50 / 30%);
   --cs-well: oklch(1 0 0 / 9%);
   --cs-line: oklch(1 0 0 / 20%);
@@ -939,18 +936,6 @@ html[dir='rtl'] [dir='ltr'] {
     0 12px 40px oklch(0.3 0.05 50 / 14%);
 }
 
-.connect-skin[data-wall='aurora'] {
-  --cs-blob-1: oklch(0.72 0.17 160);
-  --cs-blob-2: oklch(0.7 0.13 200);
-  --cs-blob-3: oklch(0.5 0.2 295);
-}
-
-.connect-skin[data-wall='tide'] {
-  --cs-blob-1: oklch(0.55 0.2 260);
-  --cs-blob-2: oklch(0.78 0.12 210);
-  --cs-blob-3: oklch(0.45 0.2 285);
-}
-
 .connect-skin[data-look^='cool'] {
   --cs-page: oklch(0.955 0.013 95);
   --cs-card: oklch(0.99 0.004 95);
@@ -989,53 +974,27 @@ html[dir='rtl'] [dir='ltr'] {
   --cs-good: oklch(0.8 0.13 145);
 }
 
-/* Founder's backdrop, as in the app: two layers of colour larger than the
-   window that drift in opposite directions, the tint on the upper one. Only
-   transforms move. */
-.connect-skin::before,
-.connect-skin::after {
+/* Founder's backdrop, as in the app: the painting the person picked there
+   (public domain; the files are the app's public/wallpapers) under the tint */
+.connect-skin::before {
   content: '';
   position: fixed;
-  inset: -25%;
+  inset: 0;
   z-index: -1;
-  animation: connect-drift 40s ease-in-out infinite alternate;
-}
-
-.connect-skin::before {
-  background: radial-gradient(
-      ellipse 28% 32% at 30% 33%,
-      var(--cs-blob-1),
-      transparent
-    ),
-    radial-gradient(ellipse 26% 30% at 70% 30%, var(--cs-blob-2), transparent);
-}
-
-.connect-skin::after {
   background: var(--cs-wash),
-    radial-gradient(ellipse 30% 28% at 53% 73%, var(--cs-blob-3), transparent);
-  animation-duration: 55s;
-  animation-direction: alternate-reverse;
+    url('./connect-walls/empire.jpg') center / cover;
 }
 
-.connect-skin[data-look^='cool']::before,
-.connect-skin[data-look^='cool']::after {
+.connect-skin[data-wall='sierra']::before {
+  background-image: var(--cs-wash), url('./connect-walls/sierra.jpg');
+}
+
+.connect-skin[data-wall='wave']::before {
+  background-image: var(--cs-wash), url('./connect-walls/wave.jpg');
+}
+
+.connect-skin[data-look^='cool']::before {
   content: none;
-}
-
-@keyframes connect-drift {
-  from {
-    transform: translate(-4%, -3%) rotate(-6deg);
-  }
-  to {
-    transform: translate(4%, 3%) rotate(6deg) scale(1.12);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .connect-skin::before,
-  .connect-skin::after {
-    animation: none;
-  }
 }
 
 .connect-skin h1,

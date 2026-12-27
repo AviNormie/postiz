@@ -10,8 +10,8 @@ const geist = Geist({ variable: '--font-geist', subsets: ['latin'] });
 const outfit = Outfit({ variable: '--font-outfit', subsets: ['latin'] });
 const fraunces = Fraunces({ variable: '--font-fraunces', subsets: ['latin'] });
 
-// The app ends its link with the look, as "#founder-dark-dusk" (look, day or
-// night, backdrop colours). It is kept in this origin's storage because the
+// The app ends its link with the look, as "#founder-dark-empire" (look, day or
+// night, painting). It is kept in this origin's storage because the
 // return from the platform carries no hash. Runs before the page paints.
 const lookScript = `(function(){try{var e=document.currentScript.parentElement,m=/^#(?:cool|founder)-(?:light|dark)-[a-z]+$/.exec(location.hash);if(m)localStorage.connectLook=m[0].slice(1);m=/^([a-z]+-[a-z]+)-([a-z]+)$/.exec(localStorage.connectLook||"");if(m){e.dataset.look=m[1];e.dataset.wall=m[2]}}catch(x){}})()`;
 
