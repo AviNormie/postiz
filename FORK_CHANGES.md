@@ -168,3 +168,15 @@ Checked on 2026-12-28 with a real LinkedIn profile: a post with an image was pub
 Files: `libraries/nestjs-libraries/src/integrations/social/x.provider.ts`
 
 Re-check after a merge: the `credits-depleted` branch in `handleErrors`. Seen for real on 2026-12-27 (the answer is quoted from that failure); the new message itself has not been seen on a failed post yet.
+
+## 12. A guard against private files and planted malware
+
+**Why:** other repositories of this account were rewritten by an attacker in 2026 (a loader file named `init` run from a package script, code hidden after hundreds of spaces in config files, fake fonts run by an editor task, `.env` taken out of `.gitignore`). This fork is public, so nothing private may reach it either.
+
+**How:** `scripts/repo-guard.mjs` (plain node, no packages) refuses a tree with: an env file or a private note, a key by its shape, any value from the local env files, a file named `init`, a lifecycle script that is not on its list, code after 200 spaces or a line over 5000 characters, a config file that runs code, an editor task that runs on opening the folder, local font files, a workflow naming a bare IP address, or a `.gitignore` that no longer ignores `.env`. It runs in the `Guard` workflow on every push and pull request, before anything is installed, and as `.githooks/pre-push` on the commit being pushed. `scripts/repo-guard.test.mjs` plants each problem and checks it is refused.
+
+Files (all new): `scripts/repo-guard.mjs`, `scripts/repo-guard.test.mjs`, `.githooks/pre-push`, `.github/workflows/guard.yml`
+
+Per clone, once: `git config core.hooksPath .githooks`. `git push --no-verify` skips the hook; the workflow still runs.
+
+Re-check after a merge: the guard's `config` names upstream's own install scripts (`postinstall` in `package.json` and `apps/frontend/package.json`, `publish` in `apps/sdk/package.json`) word for word and skips one upstream file with a long line; when upstream changes one of them, read the new command before putting it on the list.

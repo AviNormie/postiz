@@ -1,0 +1,18 @@
+name: Guard
+
+# Fork addition (FORK_CHANGES.md, change 12): refuses a tree that carries
+# something private or one of the known malware vectors. Nothing is installed
+# first, so a planted install script never runs here.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node scripts/repo-guard.mjs && node scripts/repo-guard.test.mjs

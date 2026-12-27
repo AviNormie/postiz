@@ -1,0 +1,22 @@
+#!/bin/sh
+# Checks the commit about to be pushed with scripts/repo-guard.mjs, so nothing
+# private and none of the known malware vectors leaves this machine.
+# Switched on by `git config core.hooksPath .githooks` (pnpm install does it).
+# ponytail: it reads the tip of each pushed branch, not every commit on the
+# way; a secret added and removed again inside one push is not seen.
+root=$(git rev-parse --show-toplevel)
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # deleting a remote branch pushes nothing
+  [ "$local_sha" = "$zero" ] && continue
+  tmp=$(mktemp -d)
+  git archive "$local_sha" | tar -x -C "$tmp" || exit 1
+  (cd "$root" && node scripts/repo-guard.mjs "$tmp")
+  status=$?
+  rm -rf "$tmp"
+  if [ "$status" -ne 0 ]; then
+    echo "push of $local_ref refused by the repo guard"
+    exit 1
+  fi
+done
+exit 0
