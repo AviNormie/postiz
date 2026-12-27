@@ -48,7 +48,7 @@ export const Row: FC<{ icon: ReactNode; children: ReactNode }> = ({
 }) => (
   <div className="flex gap-[12px] items-start">
     <svg
-      className="w-[20px] h-[20px] shrink-0 mt-[1px] text-[#FC69FF]"
+      className="w-[20px] h-[20px] shrink-0 mt-[1px] text-[color:oklch(0.82_0.09_295)]"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -126,7 +126,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
           <div className="text-[28px] font-semibold mb-[12px]">
             {t('connect_link_expired', 'This link is no longer valid')}
           </div>
-          <div className="text-[16px] text-[#9C9C9C] max-w-[400px]">
+          <div className="text-[16px] text-white/70 max-w-[400px]">
             {t(
               'connect_link_expired_description',
               'Connection links work for one hour. Ask whoever sent it to you for a new one.'
@@ -148,8 +148,8 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
   return (
     <Wrapper>
       <div className="relative z-10 w-full max-w-[500px] mx-auto px-[20px] py-[40px]">
-        <div className="bg-[#1A1919] rounded-[16px] overflow-hidden flex flex-col">
-          <div className="relative h-[140px] bg-[#141313] overflow-hidden flex items-center justify-center gap-[14px]">
+        <div className="connect-card rounded-[16px] overflow-hidden flex flex-col">
+          <div className="relative h-[140px] bg-black/20 overflow-hidden flex items-center justify-center gap-[14px]">
             <div className="absolute -top-[70px] left-[5%] w-[260px] h-[200px] bg-[#612BD3] rounded-full blur-[60px] opacity-80" />
             <div className="absolute -bottom-[90px] right-0 w-[240px] h-[200px] bg-[#FC69FF] rounded-full blur-[70px] opacity-60" />
             <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] bg-[length:7px_7px]" />
@@ -192,7 +192,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
               )}
             </h1>
 
-            <div className="border border-[#2A2929] rounded-[12px] p-[16px] flex flex-col gap-[14px] text-[14px]">
+            <div className="border border-white/20 rounded-[12px] p-[16px] flex flex-col gap-[14px] text-[14px]">
               <Row
                 icon={
                   <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
@@ -246,7 +246,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
               )}
             </div>
 
-            <div className="text-[12px] uppercase tracking-[0.5px] text-[#9C9C9C] text-center">
+            <div className="text-[12px] uppercase tracking-[0.5px] text-white/70 text-center">
               {t(
                 'connect_link_next',
                 'You will be taken to {{platform}} to sign in and approve the access',
@@ -258,7 +258,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
               <button
                 onClick={connect}
                 disabled={submitting}
-                className="bg-[#612BD3] hover:bg-[#7B3FF2] disabled:opacity-50 text-white rounded-[8px] py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
+                className="connect-button disabled:opacity-50 py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
               >
                 {submitting
                   ? t('connect_link_connecting', 'Connecting...')
@@ -277,7 +277,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                     )}
                 </div>
               )}
-              <div className="text-[12px] text-[#9C9C9C] text-center">
+              <div className="text-[12px] text-white/70 text-center">
                 {t(
                   'connect_link_close',
                   'Not what you expected? Close this page and nothing will be connected.'
@@ -287,7 +287,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
           </div>
         </div>
 
-        <div className="mt-[20px] flex items-center justify-center gap-[8px] text-[14px] text-[#9C9C9C]">
+        <div className="mt-[20px] flex items-center justify-center gap-[8px] text-[14px] text-white/70">
           {t('connect_link_secured_by', 'Secured by')}
           <span className="text-white font-semibold">{brandName}</span>
         </div>
