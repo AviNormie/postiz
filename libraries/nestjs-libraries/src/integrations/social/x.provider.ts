@@ -219,6 +219,16 @@ export class XProvider extends SocialAbstract implements SocialProvider {
       }
     }
 
+    // X sells API use as prepaid credits; with none left it answers 402
+    // "credits depleted" to every post
+    if (body.includes('credits-depleted') || body.includes('credits depleted')) {
+      return {
+        type: 'bad-body',
+        value:
+          'X did not take the post: the X API credits of this service are used up. Nothing was published',
+      };
+    }
+
     if (body.includes('usage-capped')) {
       return {
         type: 'bad-body',
