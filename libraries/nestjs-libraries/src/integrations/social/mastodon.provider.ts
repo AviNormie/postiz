@@ -607,6 +607,47 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     );
   }
 
+  async deletePost(
+    accessToken: string,
+    releaseId: string,
+    integration: Integration
+  ): Promise<void> {
+    return this.dynamicDeletePost(
+      accessToken,
+      process.env.MASTODON_URL || 'https://mastodon.social',
+      releaseId
+    );
+  }
+
+  protected async dynamicDeletePost(
+    accessToken: string,
+    url: string,
+    releaseId: string
+  ): Promise<void> {
+    // The raw fetch, as this.fetch treats a 404 as an error: a status that is
+    // already gone on the instance counts as deleted.
+    const response = await fetch(
+      `${url}/api/v1/statuses/${encodeURIComponent(releaseId)}`,
+      {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        // @ts-ignore - undici-only option; blocks SSRF to internal IPs
+        dispatcher: getSsrfSafeDispatcher(),
+      } as any
+    );
+    const body = await response.text().catch(() => '{}');
+
+    if (response.status === 401) {
+      throw new RefreshToken(this.identifier, body, '{}');
+    }
+
+    if (!response.ok && response.status !== 404) {
+      throw new BadBody(this.identifier, body, '{}');
+    }
+  }
+
   async postAnalytics(
     integrationId: string,
     accessToken: string,

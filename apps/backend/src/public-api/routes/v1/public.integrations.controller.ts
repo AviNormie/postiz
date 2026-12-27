@@ -233,11 +233,17 @@ export class PublicIntegrationsController {
   @Delete('/posts/:id')
   async deletePost(
     @GetOrgFromRequest() org: Organization,
-    @Param('id') id: string
+    @Param('id') id: string,
+    @Query('platform') platform?: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
     const getPostById = await this._postsService.getPost(org.id, id);
-    return this._postsService.deletePost(org.id, getPostById.group);
+    // ?platform=true also removes the published post from the platform
+    return this._postsService.deletePost(
+      org.id,
+      getPostById.group,
+      platform === 'true'
+    );
   }
 
   @Delete('/posts/group/:group')
