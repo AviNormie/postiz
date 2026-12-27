@@ -345,6 +345,7 @@ export abstract class SocialAbstract {
   // hand straight to sharp. Lives here rather than in a helper so it can
   // classify a stall like the ranged reads below do.
   protected async readOrFetch(path: string, retried = false): Promise<Buffer> {
+    path = this.storedOnDisk(path);
     if (path.indexOf('http') !== 0) {
       return readFileSync(this.localMediaPath(path));
     }
@@ -386,6 +387,7 @@ export abstract class SocialAbstract {
   // Resolves the total byte size of the media without loading it into memory:
   // a HEAD request for remote URLs, statSync for local files.
   protected async mediaSize(path: string, identifier = ''): Promise<number> {
+    path = this.storedOnDisk(path);
     if (path.indexOf('http') === 0) {
       // the media path is user-influenced, keep the SSRF-safe dispatcher that
       // this.fetch applies to every other outbound request. identity encoding
@@ -412,6 +414,22 @@ export abstract class SocialAbstract {
     }
 
     return statSync(this.localMediaPath(path, identifier)).size;
+  }
+
+  // The local storage (STORAGE_PROVIDER=local) saves a file under its public
+  // address, FRONTEND_URL/uploads/...: this gives its path on the worker's
+  // disk instead, and any other path as it is. Reading it there is what lets
+  // local storage publish media when FRONTEND_URL is a private address (a
+  // development machine), which the SSRF-safe client refuses to fetch.
+  protected storedOnDisk(path: string) {
+    const prefix = `${process.env.FRONTEND_URL}/uploads/`;
+    return process.env.STORAGE_PROVIDER === 'local' &&
+      process.env.UPLOAD_DIRECTORY &&
+      path.startsWith(prefix)
+      ? `${process.env.UPLOAD_DIRECTORY}/${
+          path.slice(prefix.length).split('?')[0]
+        }`
+      : path;
   }
 
   // Media that isn't a remote url is read from the worker's disk. The stored
@@ -445,6 +463,7 @@ export abstract class SocialAbstract {
     identifier = '',
     retried = false
   ): Promise<Buffer> {
+    path = this.storedOnDisk(path);
     if (path.indexOf('http') === 0) {
       setHeartbeatDetails(
         `media chunk ${start}-${end} ${stripQuery(path)}`

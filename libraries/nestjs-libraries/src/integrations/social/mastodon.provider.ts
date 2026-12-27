@@ -20,6 +20,7 @@ import { Integration } from '@prisma/client';
 import { number, string } from 'yup';
 import FormDataUpload from 'form-data';
 import { PassThrough, Readable } from 'stream';
+import { createReadStream, statSync } from 'fs';
 
 // Travels through the workflow history between postPending, checkPostStatus
 // and finalizePost - keep it small JSON (the instance url, media ids and the
@@ -180,21 +181,30 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     // and the whole request is rebuilt per attempt by runStreamedUpload since
     // a consumed stream can't be replayed.
     const upload = async (version: 'v1' | 'v2') => {
-      const fileResponse = await fetch(fileUrl, {
-        // identity encoding so content-length matches the streamed bytes
-        headers: { 'accept-encoding': 'identity' },
-        // @ts-ignore - undici-only option; blocks SSRF to internal IPs
-        dispatcher: getSsrfSafeDispatcher(),
-      });
-      if (!fileResponse.ok || !fileResponse.body) {
-        throw new Error(`Failed to fetch media: ${fileResponse.statusText}`);
+      let file: Readable;
+      let contentLength: number;
+      // a file of the local storage is read from disk (see storedOnDisk)
+      const onDisk = this.storedOnDisk(fileUrl);
+      if (onDisk !== fileUrl) {
+        const filePath = this.localMediaPath(onDisk, this.identifier);
+        contentLength = statSync(filePath).size;
+        file = createReadStream(filePath);
+      } else {
+        const fileResponse = await fetch(fileUrl, {
+          // identity encoding so content-length matches the streamed bytes
+          headers: { 'accept-encoding': 'identity' },
+          // @ts-ignore - undici-only option; blocks SSRF to internal IPs
+          dispatcher: getSsrfSafeDispatcher(),
+        });
+        if (!fileResponse.ok || !fileResponse.body) {
+          throw new Error(`Failed to fetch media: ${fileResponse.statusText}`);
+        }
+        contentLength = Number(fileResponse.headers.get('content-length') || 0);
+        file = Readable.fromWeb(fileResponse.body as any);
       }
-      const contentLength = Number(
-        fileResponse.headers.get('content-length') || 0
-      );
 
       const form = new FormDataUpload();
-      form.append('file', Readable.fromWeb(fileResponse.body as any), {
+      form.append('file', file, {
         filename: fileUrl.split('/').pop()?.split('?')[0] || 'file',
         ...(contentLength ? { knownLength: contentLength } : {}),
       });
