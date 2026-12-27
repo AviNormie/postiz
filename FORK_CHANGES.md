@@ -158,3 +158,13 @@ Files: `libraries/nestjs-libraries/src/integrations/social.abstract.ts`, `librar
 Re-check after a merge: the three readers keep `path = this.storedOnDisk(path)` as their first line.
 
 Checked on 2026-12-28 with a real LinkedIn profile: a post with an image was published, edited and deleted (changes 8 and 9 with it). Mastodon's branch of the change has not run against a real account.
+
+## 11. X says when its API credits are used up
+
+**Why:** X sells API use as prepaid credits. With none left it answers 402 `credits-depleted`, which upstream's X provider does not recognise, so the post failed with "Unknown Error" and nobody could tell why.
+
+**How:** `XProvider.handleErrors` maps that answer to a plain message ("the X API credits of this service are used up"), which is what the notification and the failed post then show.
+
+Files: `libraries/nestjs-libraries/src/integrations/social/x.provider.ts`
+
+Re-check after a merge: the `credits-depleted` branch in `handleErrors`. Seen for real on 2026-12-27 (the answer is quoted from that failure); the new message itself has not been seen on a failed post yet.
