@@ -146,3 +146,15 @@ Re-check after a merge: `PostsService.deletePost` keeps its third argument and t
 Files: `libraries/nestjs-libraries/src/integrations/social/linkedin.provider.ts`, `.env.example`
 
 Re-check after a merge: upstream changes to `scopes` in `linkedin.provider.ts`. When this was written no LinkedIn app existed to try it with.
+
+## 10. Local storage publishes media when the engine's address is private
+
+**Why:** with `STORAGE_PROVIDER=local` an upload is saved under its public address, `FRONTEND_URL/uploads/...`, and publishing downloads it from there through the SSRF-safe client. On a development machine `FRONTEND_URL` is `http://localhost:...`, which that client refuses ("Blocked IP"), so every post with an image or a video failed with "Could not publish after several attempts". Production stores media in R2 and is not affected.
+
+**How:** `SocialAbstract.storedOnDisk(path)` turns such an address into the file's path under `UPLOAD_DIRECTORY`, and `readOrFetch`, `mediaSize` and `mediaChunk` start with it, so they read the file from disk; `localMediaPath` still refuses anything outside the upload directory. Mastodon streams its upload itself, so `uploadFile` does the same there. Providers that download `media.path` on their own (not through these helpers) still fail on a private address.
+
+Files: `libraries/nestjs-libraries/src/integrations/social.abstract.ts`, `libraries/nestjs-libraries/src/integrations/social/mastodon.provider.ts`
+
+Re-check after a merge: the three readers keep `path = this.storedOnDisk(path)` as their first line.
+
+Checked on 2026-12-28 with a real LinkedIn profile: a post with an image was published, edited and deleted (changes 8 and 9 with it). Mastodon's branch of the change has not run against a real account.
