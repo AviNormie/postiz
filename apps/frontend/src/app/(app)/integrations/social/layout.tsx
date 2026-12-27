@@ -1,9 +1,7 @@
 import { Metadata } from 'next';
 import { ReactNode } from 'react';
-import {
-  brandName,
-  SourceLink,
-} from '@gitroom/frontend/components/launches/brand';
+import { brandName } from '@gitroom/frontend/components/launches/brand';
+import { ConnectSkin } from '@gitroom/frontend/components/launches/connect.skin';
 
 export const metadata: Metadata = {
   title: `${brandName} - Connect Channel`,
@@ -14,10 +12,5 @@ export default async function IntegrationLayout({
 }: {
   children: ReactNode;
 }) {
-  return (
-    <div className="connect-skin flex flex-col flex-1 min-h-screen w-screen">
-      {children}
-      <SourceLink />
-    </div>
-  );
+  return <ConnectSkin>{children}</ConnectSkin>;
 }

@@ -105,19 +105,12 @@ Upstream bug report:
 >
 > Fix: `proxy_pass http://127.0.0.1:3000/;` and `proxy_pass http://127.0.0.1:4200/;`. With one address nginx never marks the upstream unavailable.
 
-## 7. The connect pages wear the app's look
+## 7. The connect pages wear the app's looks
 
-**Why:** customers arrive on the connect pages from the app in front of the engine and return to it. The upstream dark purple pages looked like a different product.
+**Why:** the connect link and the return from a platform are the only engine pages a customer sees. They were upstream's black and purple, which reads as a different product from the app that sends people here. The app has two looks, founder (glass over drifting colour) and cool (cream paper, forest green), each by day and by night, and these pages now show whichever one the person is using.
 
-**How:** styling only; no text, request or flow changed. The two layouts carry a `connect-skin` class (soft colour behind, and the theme variables the shared `Button` and the page picker read), cards use `connect-card` (glass) and the pages' own buttons use `connect-button`. The three classes are at the end of `global.scss`. The remaining hard-coded greys in the two page components became white with opacity so they read on the new background.
+**How:** the app ends its link with the look, as `#founder-dark-dusk` (look, day or night, backdrop colours). `ConnectSkin` wraps both layouts: a script that runs before paint copies the hash to `localStorage.connectLook` (the return from the platform carries no hash) and puts `data-look` and `data-wall` on the wrapper. `.connect-skin` in `global.scss` holds the four sets of colours as `--cs-*` variables, with founder by night as the default when no look arrives. The two components use `connect-*` classes instead of fixed colours, and the purple glow behind each screen is gone. Fonts are Geist (founder), Outfit and Fraunces (cool) through `next/font/google`, so the image build needs to reach Google Fonts.
 
-Files:
-- `apps/frontend/src/app/global.scss`: `.connect-skin`, `.connect-card`, `.connect-button`
-- `apps/frontend/src/app/(app)/integrations/connect/layout.tsx`, `apps/frontend/src/app/(app)/integrations/social/layout.tsx`: `connect-skin` instead of the black background
-- `apps/frontend/src/components/launches/connect.link.tsx`, `apps/frontend/src/components/launches/continue.integration.tsx`: class names on the cards, buttons, borders and muted text
+Files: `apps/frontend/src/components/launches/connect.skin.tsx` (new), `apps/frontend/src/app/global.scss`, `apps/frontend/src/app/(app)/integrations/connect/layout.tsx`, `apps/frontend/src/app/(app)/integrations/social/layout.tsx`, `apps/frontend/src/components/launches/connect.link.tsx`, `apps/frontend/src/components/launches/continue.integration.tsx`, `apps/frontend/src/components/launches/brand.tsx`
 
-Re-check after a merge:
-- Upstream edits to the class names on those cards and buttons conflict; keep `connect-card` / `connect-button`.
-- A new screen on these pages needs the same classes, and a new shared component inside the page picker may read a theme variable `connect-skin` does not set yet.
-- Not seen with a real account: the page picker (Facebook, Instagram, LinkedIn page, YouTube, Google Business, Tumblr) and the confirmation and success screens, which only appear after a real sign-in at a platform.
-
+Re-check after a merge: upstream edits to the two components bring back fixed colours (`bg-[#1A1919]`, `text-white`, the "Background gradient decoration" blocks); swap them for the `connect-*` classes again. If the app's colours change (its `globals.css`), copy them to `.connect-skin`. The page picker inside `continue.integration.tsx` is upstream's and only recoloured through `--color-forth`, `--color-third`, `--color-seventh` and `--color-input`.
