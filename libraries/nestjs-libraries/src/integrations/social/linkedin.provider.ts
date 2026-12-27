@@ -76,14 +76,23 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
   oneTimeToken = true;
 
   isBetweenSteps = false;
+  // A profile posts with the first three, which every LinkedIn app can have.
+  // The other four come from the "Advertising API" product, which LinkedIn
+  // reviews: they are asked for only when LINKEDIN_ADVERTISING_API says the
+  // app has it. With it LinkedIn also issues refresh tokens and company
+  // mentions work; without it the channel is reconnected every 60 days.
   scopes = [
     'openid',
     'profile',
     'w_member_social',
-    'r_basicprofile',
-    'rw_organization_admin',
-    'w_organization_social',
-    'r_organization_social',
+    ...(process.env.LINKEDIN_ADVERTISING_API === 'true'
+      ? [
+          'r_basicprofile',
+          'rw_organization_admin',
+          'w_organization_social',
+          'r_organization_social',
+        ]
+      : []),
   ];
   override maxConcurrentJob = 8; // LinkedIn limits are daily budgets
   refreshWait = true;

@@ -136,3 +136,13 @@ All of them use scopes the channels already have. Not built: Facebook (its docum
 Files: `libraries/nestjs-libraries/src/integrations/social.abstract.ts` (`changePublished`), `.../social/social.integrations.interface.ts`, `.../social/mastodon.provider.ts`, `.../social/mastodon.custom.provider.ts`, `.../social/x.provider.ts`, `.../social/linkedin.provider.ts`, `libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts` (`changeOnPlatform`, `deleteFromPlatform`, `editPublishedPost`, `deletePost`), `.../posts/posts.repository.ts` (`updateContent`), `libraries/nestjs-libraries/src/dtos/posts/edit.published.post.dto.ts` (new), `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`
 
 Re-check after a merge: `PostsService.deletePost` keeps its third argument and the call to `deleteFromPlatform` before the repository delete. To add a platform, implement the methods in its provider; the app lists the platforms it offers each action for in its `platforms.ts`. When this was written none of these calls had run against a real account, only the refusal path with a bad token.
+
+## 9. A LinkedIn profile connects without the reviewed product
+
+**Why:** upstream's LinkedIn provider asks for seven permissions, four of which (`r_basicprofile`, `rw_organization_admin`, `w_organization_social`, `r_organization_social`) only come with the "Advertising API" product, which LinkedIn reviews and may refuse. Without them the connection is rejected with `NotEnoughScopes`, although posting to a profile needs only `w_member_social`.
+
+**How:** `LinkedinProvider.scopes` is `openid`, `profile`, `w_member_social`, plus the four when `LINKEDIN_ADVERTISING_API` is `true`. `LinkedinPageProvider` keeps all seven. Without the product LinkedIn issues no refresh token (the token lasts 60 days, then the channel asks to be reconnected), the profile's handle is not read (`/v2/me`) and the company mention lookup fails.
+
+Files: `libraries/nestjs-libraries/src/integrations/social/linkedin.provider.ts`, `.env.example`
+
+Re-check after a merge: upstream changes to `scopes` in `linkedin.provider.ts`. When this was written no LinkedIn app existed to try it with.
