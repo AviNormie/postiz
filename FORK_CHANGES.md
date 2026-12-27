@@ -104,3 +104,20 @@ Upstream bug report:
 > Reproduce: start the container and poll `/api/public/v1/is-connected` (or any API path) in a loop from the moment port 5000 opens, then fire a burst of parallel requests as soon as one succeeds; some of the burst return 502 and the log shows `no live upstreams`.
 >
 > Fix: `proxy_pass http://127.0.0.1:3000/;` and `proxy_pass http://127.0.0.1:4200/;`. With one address nginx never marks the upstream unavailable.
+
+## 7. The connect pages wear the app's look
+
+**Why:** customers arrive on the connect pages from the app in front of the engine and return to it. The upstream dark purple pages looked like a different product.
+
+**How:** styling only; no text, request or flow changed. The two layouts carry a `connect-skin` class (soft colour behind, and the theme variables the shared `Button` and the page picker read), cards use `connect-card` (glass) and the pages' own buttons use `connect-button`. The three classes are at the end of `global.scss`. The remaining hard-coded greys in the two page components became white with opacity so they read on the new background.
+
+Files:
+- `apps/frontend/src/app/global.scss`: `.connect-skin`, `.connect-card`, `.connect-button`
+- `apps/frontend/src/app/(app)/integrations/connect/layout.tsx`, `apps/frontend/src/app/(app)/integrations/social/layout.tsx`: `connect-skin` instead of the black background
+- `apps/frontend/src/components/launches/connect.link.tsx`, `apps/frontend/src/components/launches/continue.integration.tsx`: class names on the cards, buttons, borders and muted text
+
+Re-check after a merge:
+- Upstream edits to the class names on those cards and buttons conflict; keep `connect-card` / `connect-button`.
+- A new screen on these pages needs the same classes, and a new shared component inside the page picker may read a theme variable `connect-skin` does not set yet.
+- Not seen with a real account: the page picker (Facebook, Instagram, LinkedIn page, YouTube, Google Business, Tumblr) and the confirmation and success screens, which only appear after a real sign-in at a platform.
+
