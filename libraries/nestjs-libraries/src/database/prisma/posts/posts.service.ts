@@ -1097,6 +1097,86 @@ export class PostsService {
       });
   }
 
+  // A provider call that changes a published post on the platform itself
+  // (deletePost, editPost), with the channel's token refreshed first. It
+  // throws a 400 people can act on when the platform refuses.
+  private async changeOnPlatform(
+    post: { releaseId: string; integration: Integration },
+    action: 'delete' | 'edit',
+    message?: string
+  ) {
+    const getIntegration = post.integration;
+    const integrationProvider = this._integrationManager.getSocialIntegration(
+      getIntegration.providerIdentifier
+    );
+    const name = integrationProvider?.name || getIntegration.providerIdentifier;
+
+    if (
+      !(action === 'delete'
+        ? integrationProvider?.deletePost
+        : integrationProvider?.editPost) ||
+      getIntegration.deletedAt
+    ) {
+      throw new BadRequestException(
+        `This post cannot be ${
+          action === 'delete' ? 'deleted from' : 'edited on'
+        } ${name} here`
+      );
+    }
+
+    const reconnect = `Reconnect ${getIntegration.name} to ${action} this post on ${name}`;
+
+    if (
+      dayjs(getIntegration.tokenExpiration).isBefore(dayjs()) &&
+      !integrationProvider.noRefreshBeforeCall
+    ) {
+      const data = await this._refreshIntegrationService.refresh(
+        getIntegration
+      );
+      if (!data || !data.accessToken) {
+        throw new BadRequestException(reconnect);
+      }
+
+      getIntegration.token = data.accessToken;
+    }
+
+    try {
+      if (action === 'delete') {
+        await integrationProvider.deletePost(
+          getIntegration.token,
+          post.releaseId,
+          getIntegration
+        );
+      } else {
+        await integrationProvider.editPost(
+          getIntegration.token,
+          post.releaseId,
+          message,
+          getIntegration
+        );
+      }
+    } catch (err: any) {
+      if (err instanceof RefreshToken) {
+        throw new BadRequestException(reconnect);
+      }
+
+      // the platform's own words when it gave any (its error body)
+      let reason = '';
+      try {
+        const body = JSON.parse(err?.details?.[0]?.json || '{}');
+        reason = [body.error, body.message, body.detail].find(
+          (p) => typeof p === 'string' && p
+        );
+      } catch (e) {}
+
+      throw new BadRequestException(
+        `${name} did not ${action} the post${
+          reason ? `: ${reason.slice(0, 200)}` : ', try again'
+        }`
+      );
+    }
+  }
+
   // Removes the published posts of a group from the platform itself. It
   // throws when the platform refuses, before anything is deleted here, so
   // the post stays and the delete can be tried again.
@@ -1108,53 +1188,70 @@ export class PostsService {
         continue;
       }
 
-      const getIntegration = post.integration!;
-      const integrationProvider = this._integrationManager.getSocialIntegration(
-        getIntegration.providerIdentifier
-      );
-
-      if (!integrationProvider?.deletePost || getIntegration.deletedAt) {
-        throw new BadRequestException(
-          `This post cannot be deleted from ${
-            integrationProvider?.name || getIntegration.providerIdentifier
-          } here`
-        );
-      }
-
-      if (
-        dayjs(getIntegration.tokenExpiration).isBefore(dayjs()) &&
-        !integrationProvider.noRefreshBeforeCall
-      ) {
-        const data = await this._refreshIntegrationService.refresh(
-          getIntegration
-        );
-        if (!data || !data.accessToken) {
-          throw new BadRequestException(
-            `Reconnect ${getIntegration.name} to delete this post from ${integrationProvider.name}`
-          );
-        }
-
-        getIntegration.token = data.accessToken;
-      }
-
-      try {
-        await integrationProvider.deletePost(
-          getIntegration.token,
-          post.releaseId,
-          getIntegration
-        );
-      } catch (err) {
-        if (err instanceof RefreshToken) {
-          throw new BadRequestException(
-            `Reconnect ${getIntegration.name} to delete this post from ${integrationProvider.name}`
-          );
-        }
-
-        throw new BadRequestException(
-          `${integrationProvider.name} did not delete the post, try again`
-        );
-      }
+      await this.changeOnPlatform(post, 'delete');
     }
+  }
+
+  // Changes the text of a published post on its platform, then here. The
+  // media of the post stays as it is.
+  async editPublishedPost(orgId: string, id: string, content: string) {
+    const post = await this._postRepository.getPostById(id, orgId);
+    if (!post || post.deletedAt) {
+      throw new NotFoundException('Post not found');
+    }
+
+    if (
+      post.state !== 'PUBLISHED' ||
+      !post.releaseId ||
+      post.releaseId === 'missing'
+    ) {
+      throw new BadRequestException(
+        'Only a published post can be edited on its platform'
+      );
+    }
+
+    const integrationProvider = this._integrationManager.getSocialIntegration(
+      post.integration.providerIdentifier
+    );
+    // the text as the publish sends it (see the post activity)
+    const message = stripHtmlValidation(
+      integrationProvider?.editor || 'normal',
+      content,
+      true,
+      false,
+      !/<\/?[a-z][\s\S]*>/i.test(content),
+      integrationProvider?.mentionFormat
+    );
+
+    let additionalSettings: any[] = [];
+    try {
+      additionalSettings = JSON.parse(
+        post.integration.additionalSettings || '[]'
+      );
+    } catch {
+      additionalSettings = [];
+    }
+    const maximumCharacters = integrationProvider?.maxLength?.(
+      additionalSettings,
+      JSON.parse(post.settings || '{}')
+    );
+    if (
+      maximumCharacters &&
+      countLength(post.integration.providerIdentifier, message) >
+        maximumCharacters
+    ) {
+      throw new BadRequestException(
+        `The text is too long, ${maximumCharacters} characters at most`
+      );
+    }
+
+    await this.changeOnPlatform(
+      { releaseId: post.releaseId, integration: post.integration },
+      'edit',
+      message
+    );
+
+    return this._postRepository.updateContent(orgId, id, content);
   }
 
   async deletePost(orgId: string, group: string, fromPlatform = false) {

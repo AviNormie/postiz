@@ -648,6 +648,21 @@ export class PostsRepository {
     });
   }
 
+  updateContent(orgId: string, id: string, content: string) {
+    return this._post.model.post.update({
+      where: {
+        id,
+        organizationId: orgId,
+      },
+      data: {
+        content,
+      },
+      select: {
+        id: true,
+      },
+    });
+  }
+
   async getPostsByGroup(orgId: string, group: string) {
     const posts = await this._post.model.post.findMany({
       where: {

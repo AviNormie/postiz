@@ -1708,6 +1708,32 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     return [];
   }
 
+  // X has no edit for most accounts (Premium only, within an hour), so only
+  // the delete is here
+  async deletePost(
+    accessToken: string,
+    releaseId: string,
+    integration: Integration
+  ): Promise<void> {
+    const client = await this.getClient(accessToken);
+    try {
+      await client.v2.deleteTweet(releaseId);
+    } catch (err: any) {
+      // twitter-api-v2 throws ApiResponseError; a post that is already gone
+      // counts as deleted
+      if (err?.code === 404) {
+        return;
+      }
+
+      const body = JSON.stringify(err?.data || {});
+      if (err?.code === 401) {
+        throw new RefreshToken(this.identifier, body, Buffer.from('{}'));
+      }
+
+      throw new BadBody(this.identifier, body, Buffer.from('{}'));
+    }
+  }
+
   async postAnalytics(
     integrationId: string,
     accessToken: string,

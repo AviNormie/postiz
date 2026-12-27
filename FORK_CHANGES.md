@@ -115,12 +115,24 @@ Files: `apps/frontend/src/components/launches/connect.skin.tsx` (new), `apps/fro
 
 Re-check after a merge: upstream edits to the two components bring back fixed colours (`bg-[#1A1919]`, `text-white`, the "Background gradient decoration" blocks); swap them for the `connect-*` classes again. If the app's colours or paintings change (its `globals.css`, `public/wallpapers`), copy them to `.connect-skin` and `connect-walls`. The page picker inside `continue.integration.tsx` is upstream's and only recoloured through `--color-forth`, `--color-third`, `--color-seventh` and `--color-input`.
 
-## 8. Deleting a post can delete it on the platform too
+## 8. Published posts can be deleted and edited on the platform
 
-**Why:** upstream's delete only marks the post deleted here; the published copy stays on the platform, and nothing in upstream ever removes one. People deleting a post in the app expect it gone from their account.
+**Why:** upstream's delete only marks the post deleted here; the published copy stays on the platform, and nothing in upstream ever removes or changes one. People deleting or correcting a post in the app expect that to happen on their account.
 
-**How:** providers get an optional `deletePost(accessToken, releaseId, integration)`. `DELETE /public/v1/posts/:id?platform=true` first calls it for every published post of the group (the post and its thread replies), then deletes as before. Without the parameter nothing changes. When the platform refuses, or the provider has no `deletePost`, the request answers 400 and the post stays here, so it can be tried again. Mastodon implements it (`DELETE /api/v1/statuses/:id`, covered by the `write:statuses` scope channels already have; a 404 counts as deleted), for the default instance and custom instances.
+**How:** providers get two optional methods, `deletePost(accessToken, releaseId, integration)` and `editPost(accessToken, releaseId, message, integration)`. Both go through `SocialAbstract.changePublished`, a single request with no retries where a 401 means reconnect.
 
-Files: `libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts`, `libraries/nestjs-libraries/src/integrations/social/mastodon.provider.ts`, `libraries/nestjs-libraries/src/integrations/social/mastodon.custom.provider.ts`, `libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts` (`deleteFromPlatform`, `deletePost`), `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`
+- `DELETE /public/v1/posts/:id?platform=true` first calls `deletePost` for every published post of the group, then deletes as before. Without the parameter nothing changes.
+- `PUT /public/v1/posts/:id/content` (`{ content }`, new) calls `editPost` for one published post and then saves the text here. The media of the post is not changed.
+- When the platform refuses, or the provider lacks the method, the request answers 400 with the platform's reason and nothing changes here, so it can be tried again.
 
-Re-check after a merge: `PostsService.deletePost` keeps its third argument and the call to `deleteFromPlatform` before the repository delete. To add a platform, implement `deletePost` in its provider; the app lists the platforms it offers this for in its `platforms.ts`.
+| Provider | Delete | Edit |
+|---|---|---|
+| Mastodon (and custom instances) | `DELETE /api/v1/statuses/:id` | `PUT /api/v1/statuses/:id`, sending the current media ids again or the instance drops them |
+| X | `DELETE /2/tweets/:id` | not built: X edits only for Premium accounts, within an hour |
+| LinkedIn, LinkedIn Page | `DELETE /rest/posts/{urn}` | `PARTIAL_UPDATE` of `commentary` |
+
+All of them use scopes the channels already have. Not built: Facebook (its documentation limits deleting to selected developers), Instagram (`instagram_manage_contents`) and Threads (`threads_delete`) need permissions the providers do not ask for, and neither can change a caption.
+
+Files: `libraries/nestjs-libraries/src/integrations/social.abstract.ts` (`changePublished`), `.../social/social.integrations.interface.ts`, `.../social/mastodon.provider.ts`, `.../social/mastodon.custom.provider.ts`, `.../social/x.provider.ts`, `.../social/linkedin.provider.ts`, `libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts` (`changeOnPlatform`, `deleteFromPlatform`, `editPublishedPost`, `deletePost`), `.../posts/posts.repository.ts` (`updateContent`), `libraries/nestjs-libraries/src/dtos/posts/edit.published.post.dto.ts` (new), `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`
+
+Re-check after a merge: `PostsService.deletePost` keeps its third argument and the call to `deleteFromPlatform` before the repository delete. To add a platform, implement the methods in its provider; the app lists the platforms it offers each action for in its `platforms.ts`. When this was written none of these calls had run against a real account, only the refusal path with a bad token.

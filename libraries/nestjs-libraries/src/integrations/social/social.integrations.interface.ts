@@ -294,6 +294,14 @@ export interface SocialProvider
     releaseId: string,
     integration: Integration
   ): Promise<void>;
+  // Changes the text of a published post on the platform itself; its media
+  // stays as it is
+  editPost?(
+    accessToken: string,
+    releaseId: string,
+    message: string,
+    integration: Integration
+  ): Promise<void>;
   mention?: (
     token: string,
     data: { query: string },
