@@ -148,6 +148,20 @@ export class MastodonCustomProvider extends MastodonProvider {
     );
   }
 
+  override async editPost(
+    accessToken: string,
+    releaseId: string,
+    message: string,
+    integration: Integration
+  ): Promise<void> {
+    return this.dynamicEditPost(
+      accessToken,
+      this.instanceUrl(integration),
+      releaseId,
+      message
+    );
+  }
+
   override async postAnalytics(
     integrationId: string,
     accessToken: string,

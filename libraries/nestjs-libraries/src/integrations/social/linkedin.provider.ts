@@ -510,6 +510,62 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     ).json();
   }
 
+  // A comment of a thread is no post of its own: it goes with its post
+  private isPostUrn(releaseId: string) {
+    return /^urn:li:(share|ugcPost):/.test(releaseId);
+  }
+
+  async deletePost(
+    accessToken: string,
+    releaseId: string,
+    integration: Integration
+  ): Promise<void> {
+    if (!this.isPostUrn(releaseId)) {
+      return;
+    }
+
+    await this.changePublished(
+      `https://api.linkedin.com/rest/posts/${encodeURIComponent(releaseId)}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'LinkedIn-Version': LINKEDIN_API_VERSION,
+          'X-Restli-Protocol-Version': '2.0.0',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+      [404]
+    );
+  }
+
+  async editPost(
+    accessToken: string,
+    releaseId: string,
+    message: string,
+    integration: Integration
+  ): Promise<void> {
+    await this.changePublished(
+      `https://api.linkedin.com/rest/posts/${encodeURIComponent(releaseId)}`,
+      {
+        method: 'POST',
+        headers: {
+          'LinkedIn-Version': LINKEDIN_API_VERSION,
+          'X-Restli-Protocol-Version': '2.0.0',
+          'X-RestLi-Method': 'PARTIAL_UPDATE',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          patch: {
+            $set: {
+              commentary: this.fixText(message),
+            },
+          },
+        }),
+      }
+    );
+  }
+
   protected fixText(text: string) {
     const pattern = /@\[.+?]\(urn:li:organization.+?\)/g;
     const matches = text.match(pattern) || [];

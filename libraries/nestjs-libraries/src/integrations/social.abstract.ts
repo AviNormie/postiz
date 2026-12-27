@@ -665,6 +665,33 @@ export abstract class SocialAbstract {
     return value;
   }
 
+  // One call that changes a published post on the platform (edit, delete).
+  // Unlike this.fetch it never retries and any 2xx is a success: the
+  // platform's answer decides. A 401 asks for a reconnect, and the statuses in
+  // alsoDone count as done (a 404 on a delete: the post is already gone).
+  protected async changePublished(
+    url: string,
+    options: RequestInit = {},
+    alsoDone: number[] = []
+  ): Promise<string> {
+    const response = await fetch(url, {
+      ...options,
+      // @ts-ignore - undici-only option, not in the lib.dom RequestInit type
+      dispatcher: getSsrfSafeDispatcher(),
+    });
+    const body = await response.text().catch(() => '{}');
+
+    if (response.status === 401) {
+      throw new RefreshToken(this.identifier, body, '{}');
+    }
+
+    if (!response.ok && !alsoDone.includes(response.status)) {
+      throw new BadBody(this.identifier, body, '{}');
+    }
+
+    return body;
+  }
+
   async fetch(
     url: string,
     options: RequestInit = {},

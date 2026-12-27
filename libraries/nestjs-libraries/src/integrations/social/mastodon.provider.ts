@@ -624,28 +624,59 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     url: string,
     releaseId: string
   ): Promise<void> {
-    // The raw fetch, as this.fetch treats a 404 as an error: a status that is
-    // already gone on the instance counts as deleted.
-    const response = await fetch(
+    // a status that is already gone on the instance counts as deleted
+    await this.changePublished(
       `${url}/api/v1/statuses/${encodeURIComponent(releaseId)}`,
       {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
-        // @ts-ignore - undici-only option; blocks SSRF to internal IPs
-        dispatcher: getSsrfSafeDispatcher(),
-      } as any
+      },
+      [404]
     );
-    const body = await response.text().catch(() => '{}');
+  }
 
-    if (response.status === 401) {
-      throw new RefreshToken(this.identifier, body, '{}');
+  async editPost(
+    accessToken: string,
+    releaseId: string,
+    message: string,
+    integration: Integration
+  ): Promise<void> {
+    return this.dynamicEditPost(
+      accessToken,
+      process.env.MASTODON_URL || 'https://mastodon.social',
+      releaseId,
+      message
+    );
+  }
+
+  protected async dynamicEditPost(
+    accessToken: string,
+    url: string,
+    releaseId: string,
+    message: string
+  ): Promise<void> {
+    const statusUrl = `${url}/api/v1/statuses/${encodeURIComponent(releaseId)}`;
+
+    // An edit replaces the whole status, so the media it has now is sent
+    // again or it would be dropped. Read without the token on purpose: public
+    // statuses need none, and ours only has write scopes.
+    const status = JSON.parse(await this.changePublished(statusUrl));
+
+    const form = new FormData();
+    form.append('status', message);
+    for (const media of status?.media_attachments || []) {
+      form.append('media_ids[]', media.id);
     }
 
-    if (!response.ok && response.status !== 404) {
-      throw new BadBody(this.identifier, body, '{}');
-    }
+    await this.changePublished(statusUrl, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: form,
+    });
   }
 
   async postAnalytics(

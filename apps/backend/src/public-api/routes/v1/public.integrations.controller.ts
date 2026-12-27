@@ -30,6 +30,7 @@ import { ChangePostStatusDto } from '@gitroom/nestjs-libraries/dtos/posts/change
 import { UpdatePostSettingsDto } from '@gitroom/nestjs-libraries/dtos/posts/update.post.settings.dto';
 import { UpdatePostAttachmentsDto } from '@gitroom/nestjs-libraries/dtos/posts/update.post.attachments.dto';
 import { UpdatePostDateDto } from '@gitroom/nestjs-libraries/dtos/posts/update.post.date.dto';
+import { EditPublishedPostDto } from '@gitroom/nestjs-libraries/dtos/posts/edit.published.post.dto';
 import {
   AuthorizationActions,
   Sections,
@@ -712,6 +713,17 @@ export class PublicIntegrationsController {
       body.date,
       body.timezone
     );
+  }
+
+  // changes the text of a published post, on its platform and here
+  @Put('/posts/:id/content')
+  async editPublishedPost(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: EditPublishedPostDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._postsService.editPublishedPost(org.id, id, body.content);
   }
 
   @Put('/posts/:id/status')
