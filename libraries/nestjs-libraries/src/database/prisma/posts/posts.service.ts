@@ -1097,7 +1097,71 @@ export class PostsService {
       });
   }
 
-  async deletePost(orgId: string, group: string) {
+  // Removes the published posts of a group from the platform itself. It
+  // throws when the platform refuses, before anything is deleted here, so
+  // the post stays and the delete can be tried again.
+  private async deleteFromPlatform(orgId: string, group: string) {
+    const posts = await this._postRepository.getPostsByGroup(orgId, group);
+
+    for (const post of posts) {
+      if (!post.releaseId || post.releaseId === 'missing') {
+        continue;
+      }
+
+      const getIntegration = post.integration!;
+      const integrationProvider = this._integrationManager.getSocialIntegration(
+        getIntegration.providerIdentifier
+      );
+
+      if (!integrationProvider?.deletePost || getIntegration.deletedAt) {
+        throw new BadRequestException(
+          `This post cannot be deleted from ${
+            integrationProvider?.name || getIntegration.providerIdentifier
+          } here`
+        );
+      }
+
+      if (
+        dayjs(getIntegration.tokenExpiration).isBefore(dayjs()) &&
+        !integrationProvider.noRefreshBeforeCall
+      ) {
+        const data = await this._refreshIntegrationService.refresh(
+          getIntegration
+        );
+        if (!data || !data.accessToken) {
+          throw new BadRequestException(
+            `Reconnect ${getIntegration.name} to delete this post from ${integrationProvider.name}`
+          );
+        }
+
+        getIntegration.token = data.accessToken;
+      }
+
+      try {
+        await integrationProvider.deletePost(
+          getIntegration.token,
+          post.releaseId,
+          getIntegration
+        );
+      } catch (err) {
+        if (err instanceof RefreshToken) {
+          throw new BadRequestException(
+            `Reconnect ${getIntegration.name} to delete this post from ${integrationProvider.name}`
+          );
+        }
+
+        throw new BadRequestException(
+          `${integrationProvider.name} did not delete the post, try again`
+        );
+      }
+    }
+  }
+
+  async deletePost(orgId: string, group: string, fromPlatform = false) {
+    if (fromPlatform) {
+      await this.deleteFromPlatform(orgId, group);
+    }
+
     const post = await this._postRepository.deletePost(orgId, group);
 
     if (post?.id) {

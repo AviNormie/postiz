@@ -136,6 +136,18 @@ export class MastodonCustomProvider extends MastodonProvider {
     );
   }
 
+  override async deletePost(
+    accessToken: string,
+    releaseId: string,
+    integration: Integration
+  ): Promise<void> {
+    return this.dynamicDeletePost(
+      accessToken,
+      this.instanceUrl(integration),
+      releaseId
+    );
+  }
+
   override async postAnalytics(
     integrationId: string,
     accessToken: string,

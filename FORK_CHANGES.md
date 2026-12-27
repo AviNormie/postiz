@@ -114,3 +114,13 @@ Upstream bug report:
 Files: `apps/frontend/src/components/launches/connect.skin.tsx` (new), `apps/frontend/src/app/global.scss`, `apps/frontend/src/app/connect-walls/` (new), `apps/frontend/src/app/(app)/integrations/connect/layout.tsx`, `apps/frontend/src/app/(app)/integrations/social/layout.tsx`, `apps/frontend/src/components/launches/connect.link.tsx`, `apps/frontend/src/components/launches/continue.integration.tsx`, `apps/frontend/src/components/launches/brand.tsx`
 
 Re-check after a merge: upstream edits to the two components bring back fixed colours (`bg-[#1A1919]`, `text-white`, the "Background gradient decoration" blocks); swap them for the `connect-*` classes again. If the app's colours or paintings change (its `globals.css`, `public/wallpapers`), copy them to `.connect-skin` and `connect-walls`. The page picker inside `continue.integration.tsx` is upstream's and only recoloured through `--color-forth`, `--color-third`, `--color-seventh` and `--color-input`.
+
+## 8. Deleting a post can delete it on the platform too
+
+**Why:** upstream's delete only marks the post deleted here; the published copy stays on the platform, and nothing in upstream ever removes one. People deleting a post in the app expect it gone from their account.
+
+**How:** providers get an optional `deletePost(accessToken, releaseId, integration)`. `DELETE /public/v1/posts/:id?platform=true` first calls it for every published post of the group (the post and its thread replies), then deletes as before. Without the parameter nothing changes. When the platform refuses, or the provider has no `deletePost`, the request answers 400 and the post stays here, so it can be tried again. Mastodon implements it (`DELETE /api/v1/statuses/:id`, covered by the `write:statuses` scope channels already have; a 404 counts as deleted), for the default instance and custom instances.
+
+Files: `libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts`, `libraries/nestjs-libraries/src/integrations/social/mastodon.provider.ts`, `libraries/nestjs-libraries/src/integrations/social/mastodon.custom.provider.ts`, `libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts` (`deleteFromPlatform`, `deletePost`), `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`
+
+Re-check after a merge: `PostsService.deletePost` keeps its third argument and the call to `deleteFromPlatform` before the repository delete. To add a platform, implement `deletePost` in its provider; the app lists the platforms it offers this for in its `platforms.ts`.

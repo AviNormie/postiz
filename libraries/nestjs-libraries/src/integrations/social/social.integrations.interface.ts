@@ -287,6 +287,13 @@ export interface SocialProvider
   externalUrl?: (
     url: string
   ) => Promise<{ client_id: string; client_secret: string }>;
+  // Removes a published post from the platform itself. Without it, deleting
+  // a post only removes it here and the published copy stays
+  deletePost?(
+    accessToken: string,
+    releaseId: string,
+    integration: Integration
+  ): Promise<void>;
   mention?: (
     token: string,
     data: { query: string },
