@@ -11,7 +11,7 @@ export const SourceLink = () => (
     }
     target="_blank"
     rel="noopener noreferrer"
-    className="py-[12px] text-center text-[12px] text-[#9C9C9C] hover:text-white"
+    className="py-[12px] text-center text-[12px] connect-muted hover:underline"
   >
     Source code
   </a>

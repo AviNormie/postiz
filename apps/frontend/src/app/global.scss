@@ -876,3 +876,247 @@ html[dir='rtl'] [dir='ltr'] {
 .preview-comment-cursor {
   cursor: url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2228%22 height%3D%2228%22 viewBox%3D%220 0 28 28%22%3E%3Cg fill%3D%22none%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22M3 4h6M3 24h6M6 4v20%22 stroke%3D%22%23fff%22 stroke-width%3D%224%22%2F%3E%3Cpath d%3D%22M3 4h6M3 24h6M6 4v20%22 stroke%3D%22%23000%22 stroke-width%3D%221.6%22%2F%3E%3Cpath d%3D%22M14 4h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6l-4 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z%22 fill%3D%22%23612bd3%22 stroke%3D%22%23fff%22 stroke-width%3D%221.5%22%2F%3E%3Cpath d%3D%22M17 8h6M17 11h4%22 stroke%3D%22%23fff%22 stroke-width%3D%221.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 6 14, text;
 }
+
+/* The pages customers see (the connect link and the return from a platform,
+   FORK_CHANGES.md change 7) wear the look the person uses in the app that
+   sent them: founder (glass over drifting colour) or cool (cream paper and
+   forest green), each by day or night. connect.skin.tsx puts the choice on the
+   wrapper as data-look and data-wall; with none this is founder by night, the
+   app's default. The --color-* lines recolour the shared buttons and the page
+   picker inside. */
+.connect-skin {
+  --cs-page: oklch(0.25 0.04 50);
+  --cs-wash: linear-gradient(
+    oklch(0.3 0.05 50 / 19%),
+    oklch(0.16 0.04 40 / 38%)
+  );
+  --cs-blob-1: oklch(0.55 0.22 300);
+  --cs-blob-2: oklch(0.72 0.17 55);
+  --cs-blob-3: oklch(0.6 0.22 5);
+  --cs-card: oklch(0.24 0.035 50 / 30%);
+  --cs-well: oklch(1 0 0 / 9%);
+  --cs-line: oklch(1 0 0 / 20%);
+  --cs-ink: oklch(0.98 0.01 85);
+  --cs-muted: oklch(0.93 0.02 80 / 94%);
+  --cs-primary: oklch(0.82 0.09 295);
+  --cs-on-primary: oklch(0.22 0.04 290);
+  --cs-bad: oklch(0.75 0.17 25);
+  --cs-good: oklch(0.84 0.13 150);
+  --cs-glass: blur(14px) saturate(1.3);
+  --cs-shadow: inset 0 1px 0 oklch(1 0 0 / 22%), 0 12px 40px oklch(0 0 0 / 25%);
+  --cs-radius: 12px;
+  --cs-font: var(--font-geist), sans-serif;
+  --cs-heading: var(--cs-font);
+
+  --color-forth: var(--cs-primary);
+  --color-third: var(--cs-well);
+  --color-seventh: var(--cs-well);
+  --color-input: var(--cs-line);
+
+  position: relative;
+  isolation: isolate;
+  background: var(--cs-page);
+  color: var(--cs-ink);
+  font-family: var(--cs-font);
+}
+
+.connect-skin[data-look='founder-light'] {
+  --cs-page: oklch(0.93 0.02 80);
+  --cs-wash: linear-gradient(
+    oklch(0.98 0.015 85 / 61%),
+    oklch(0.94 0.03 70 / 48%)
+  );
+  --cs-card: oklch(0.99 0.008 85 / 45%);
+  --cs-well: oklch(0.3 0.03 50 / 8%);
+  --cs-line: oklch(0.3 0.03 50 / 18%);
+  --cs-ink: oklch(0.24 0.03 50);
+  --cs-muted: oklch(0.36 0.03 55);
+  --cs-primary: oklch(0.45 0.14 295);
+  --cs-on-primary: oklch(0.98 0.01 295);
+  --cs-bad: oklch(0.5 0.2 25);
+  --cs-good: oklch(0.42 0.12 150);
+  --cs-shadow: inset 0 1px 0 oklch(1 0 0 / 75%),
+    0 12px 40px oklch(0.3 0.05 50 / 14%);
+}
+
+.connect-skin[data-wall='aurora'] {
+  --cs-blob-1: oklch(0.72 0.17 160);
+  --cs-blob-2: oklch(0.7 0.13 200);
+  --cs-blob-3: oklch(0.5 0.2 295);
+}
+
+.connect-skin[data-wall='tide'] {
+  --cs-blob-1: oklch(0.55 0.2 260);
+  --cs-blob-2: oklch(0.78 0.12 210);
+  --cs-blob-3: oklch(0.45 0.2 285);
+}
+
+.connect-skin[data-look^='cool'] {
+  --cs-page: oklch(0.955 0.013 95);
+  --cs-card: oklch(0.99 0.004 95);
+  --cs-well: oklch(0.925 0.014 95);
+  --cs-line: oklch(0.885 0.016 95);
+  --cs-ink: oklch(0.24 0.025 140);
+  --cs-muted: oklch(0.48 0.02 130);
+  --cs-primary: oklch(0.32 0.035 140);
+  --cs-on-primary: oklch(0.97 0.012 95);
+  --cs-bad: oklch(0.55 0.19 25);
+  --cs-good: oklch(0.5 0.11 140);
+  --cs-glass: none;
+  --cs-shadow: 0 1px 2px oklch(0 0 0 / 5%);
+  --cs-radius: 14px;
+  --cs-font: var(--font-outfit), sans-serif;
+  --cs-heading: var(--font-fraunces), serif;
+  /* a breath of the brand colour from one corner, as on the app's sign-in page */
+  background: radial-gradient(
+      60rem 30rem at 0% 100%,
+      color-mix(in oklch, var(--cs-primary) 14%, transparent),
+      transparent
+    ),
+    var(--cs-page);
+}
+
+.connect-skin[data-look='cool-dark'] {
+  --cs-page: oklch(0.2 0.02 140);
+  --cs-card: oklch(0.245 0.022 140);
+  --cs-well: oklch(0.285 0.022 140);
+  --cs-line: oklch(1 0 0 / 12%);
+  --cs-ink: oklch(0.95 0.015 95);
+  --cs-muted: oklch(0.76 0.02 110);
+  --cs-primary: oklch(0.86 0.09 118);
+  --cs-on-primary: oklch(0.24 0.025 140);
+  --cs-bad: oklch(0.72 0.17 25);
+  --cs-good: oklch(0.8 0.13 145);
+}
+
+/* Founder's backdrop, as in the app: two layers of colour larger than the
+   window that drift in opposite directions, the tint on the upper one. Only
+   transforms move. */
+.connect-skin::before,
+.connect-skin::after {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  animation: connect-drift 40s ease-in-out infinite alternate;
+}
+
+.connect-skin::before {
+  background: radial-gradient(
+      ellipse 28% 32% at 30% 33%,
+      var(--cs-blob-1),
+      transparent
+    ),
+    radial-gradient(ellipse 26% 30% at 70% 30%, var(--cs-blob-2), transparent);
+}
+
+.connect-skin::after {
+  background: var(--cs-wash),
+    radial-gradient(ellipse 30% 28% at 53% 73%, var(--cs-blob-3), transparent);
+  animation-duration: 55s;
+  animation-direction: alternate-reverse;
+}
+
+.connect-skin[data-look^='cool']::before,
+.connect-skin[data-look^='cool']::after {
+  content: none;
+}
+
+@keyframes connect-drift {
+  from {
+    transform: translate(-4%, -3%) rotate(-6deg);
+  }
+  to {
+    transform: translate(4%, 3%) rotate(6deg) scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connect-skin::before,
+  .connect-skin::after {
+    animation: none;
+  }
+}
+
+.connect-skin h1,
+.connect-title,
+.connect-mark {
+  font-family: var(--cs-heading);
+  letter-spacing: -0.015em;
+}
+
+.connect-card {
+  background: var(--cs-card);
+  border: 1px solid var(--cs-line);
+  border-radius: calc(var(--cs-radius) * 1.4);
+  backdrop-filter: var(--cs-glass);
+  box-shadow: var(--cs-shadow);
+}
+
+.connect-band {
+  background: var(--cs-well);
+  border-bottom: 1px solid var(--cs-line);
+}
+
+.connect-box {
+  background: var(--cs-well);
+  border: 1px solid var(--cs-line);
+  border-radius: var(--cs-radius);
+}
+
+.connect-tile {
+  background: var(--cs-card);
+  border: 1px solid var(--cs-line);
+}
+
+.connect-mark,
+.connect-button,
+.connect-skin .bg-forth {
+  background: var(--cs-primary);
+  color: var(--cs-on-primary);
+}
+
+.connect-button,
+.connect-skin .bg-forth,
+.connect-skin .bg-third {
+  border-radius: var(--cs-radius);
+}
+
+.connect-button:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--cs-primary) 80%, transparent);
+}
+
+.connect-ink {
+  color: var(--cs-ink);
+}
+
+.connect-muted,
+.connect-skin .text-gray-400,
+.connect-skin .text-gray-500 {
+  color: var(--cs-muted);
+}
+
+.connect-accent {
+  color: var(--cs-primary);
+}
+
+.connect-spinner {
+  border-color: var(--cs-primary);
+  border-top-color: transparent;
+}
+
+.connect-skin .text-red-500 {
+  color: var(--cs-bad);
+}
+
+.connect-skin .bg-red-500\/20 {
+  background: color-mix(in oklch, var(--cs-bad) 18%, transparent);
+}
+
+.connect-skin .text-green-500 {
+  color: var(--cs-good);
+}
+
+.connect-skin .bg-green-500\/20 {
+  background: color-mix(in oklch, var(--cs-good) 18%, transparent);
+}
