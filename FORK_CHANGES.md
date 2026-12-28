@@ -180,3 +180,36 @@ Files (all new): `scripts/repo-guard.mjs`, `scripts/repo-guard.test.mjs`, `.gith
 Per clone, once: `git config core.hooksPath .githooks`. `git push --no-verify` skips the hook; the workflow still runs.
 
 Re-check after a merge: the guard's `config` names upstream's own install scripts (`postinstall` in `package.json` and `apps/frontend/package.json`, `publish` in `apps/sdk/package.json`) word for word and skips one upstream file with a long line; when upstream changes one of them, read the new command before putting it on the list.
+
+## 13. The dashboard's features on the public API
+
+**Why:** upstream offers tags, signatures, sets, channel settings, customer groups, media clean-up, webhooks, auto-post from a feed and per-post numbers only to its own dashboard, which signs in with a user. An app that works through an organization's API key could not reach any of them.
+
+**How:** new routes in the public controller. Each is one call into the service the dashboard's own controller already uses, always with the key's organization. No plan or policy is checked: limits are the calling app's business.
+
+| Area | Routes under `/public/v1` | Service |
+|---|---|---|
+| One post, with every item of its thread, its tags and settings | `GET /posts/:id` | `PostsService.getPost` |
+| Tags | `GET /tags`, `POST /tags`, `PUT /tags/:id`, `DELETE /tags/:id` | `PostsService` |
+| Signatures | `GET /signatures`, `POST /signatures`, `PUT /signatures/:id`, `DELETE /signatures/:id` | `SignatureService` |
+| Sets (saved composer contents) | `GET /sets`, `POST /sets`, `PUT /sets`, `DELETE /sets/:id` | `SetsService` |
+| Channel settings | `POST /integrations/:id/time`, `PUT /integrations/:id/name`, `POST /integrations/:id/enable`, `POST /integrations/:id/disable`, `POST /integrations/:id/settings` | `IntegrationService` |
+| Customer groups | `PUT /integrations/:id/group` (`{ name }`; makes the group, an empty name leaves it), `PUT /groups/:id` (rename) | `IntegrationService.updateOnCustomerName`, `updateCustomerName` |
+| Media | `DELETE /media/:id`, `POST /media/information` (alternative text, thumbnail) | `MediaService` |
+| Webhooks | `GET /webhooks`, `POST /webhooks`, `PUT /webhooks`, `DELETE /webhooks/:id` | `WebhooksService` |
+| Auto-post from a feed | `GET /autopost`, `POST /autopost`, `PUT /autopost/:id`, `DELETE /autopost/:id`, `POST /autopost/:id/active` | `AutopostService` |
+| Numbers per published post | `GET /analytics/:integration/posts?date=` | `PostsService.getChannelPostsAnalytics` |
+
+`GET /integrations` also returns `platformName` (the name the platform gave, next to the one set here), `time` (posting times) and `additionalSettings`.
+
+Three things differ from the dashboard's routes, on purpose:
+
+- A row of another organization answers 404 `{ msg: 'Not found' }` (the private `own` helper turns prisma's "no row" into it) instead of a 500.
+- The services behind `PUT /signatures/:id`, `PUT /sets` and `PUT /autopost/:id` write a new row when they do not find the id, so these routes look the id up among the organization's own first and answer 404.
+- A channel joins a group by the group's name only. `IntegrationRepository.updateIntegrationGroup` (by group id) does not check whose group it is, so it is not offered. `updateOnCustomerName` makes the group before it looks for the channel, so the route checks the channel first.
+
+Not offered: `IntegrationRepository.updateNameAndUrl` (it filters by id alone).
+
+Files: `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`
+
+Re-check after a merge: the routes still compile against the services' signatures, and the app's `pnpm test:contract` passes (`test/contract/dashboard.test.ts` uses every route as its own organization and as another one). `AutopostDto.lastUrl` is optional in the DTO and required by the database: callers send `''`.
