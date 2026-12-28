@@ -1,12 +1,16 @@
 import { ReactNode } from 'react';
-import { Fraunces, Geist, Outfit } from 'next/font/google';
+import { Fraunces, Outfit, Plus_Jakarta_Sans } from 'next/font/google';
 import clsx from 'clsx';
 import { SourceLink } from '@gitroom/frontend/components/launches/brand';
 
 // Fork change (FORK_CHANGES.md change 7): the pages a customer sees wear the
 // look they use in the app that sent them. The looks are .connect-skin in
-// global.scss; founder reads in Geist, cool in Outfit with Fraunces headings.
-const geist = Geist({ variable: '--font-geist', subsets: ['latin'] });
+// global.scss; founder reads in Plus Jakarta Sans, cool in Outfit with
+// Fraunces headings.
+const jakarta = Plus_Jakarta_Sans({
+  variable: '--font-jakarta',
+  subsets: ['latin'],
+});
 const outfit = Outfit({ variable: '--font-outfit', subsets: ['latin'] });
 const fraunces = Fraunces({ variable: '--font-fraunces', subsets: ['latin'] });
 
@@ -21,7 +25,7 @@ export const ConnectSkin = ({ children }: { children: ReactNode }) => (
   <div
     suppressHydrationWarning
     className={clsx(
-      geist.variable,
+      jakarta.variable,
       outfit.variable,
       fraunces.variable,
       'connect-skin flex flex-col flex-1 min-h-screen w-full'
