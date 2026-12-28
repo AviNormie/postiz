@@ -223,3 +223,13 @@ Re-check after a merge: the routes still compile against the services' signature
 Files: `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`
 
 Re-check after a merge: the app's `pnpm test:contract` passes (`test/contract/media-library.test.ts` uploads a file and finds it by its name, and reads its alternative text from the list).
+
+## 15. The connect pages read in the app's new font
+
+**Why:** the app's founder look changed its font from Geist to Plus Jakarta Sans. The connect pages (change 7) load their own copy of the app's fonts, so they kept the old one and no longer matched the app that sends people here.
+
+**How:** `ConnectSkin` loads Plus Jakarta Sans in place of Geist, and the founder look in `global.scss` reads `--font-jakarta`. The cool look (Outfit, Fraunces headings) is unchanged.
+
+Files: `apps/frontend/src/components/launches/connect.skin.tsx`, `apps/frontend/src/app/global.scss`
+
+Re-check after a merge: nothing upstream touches these lines. When the app changes a font again (`src/app/[locale]/layout.tsx` and `--body-font` in its `globals.css`), change it here too.
