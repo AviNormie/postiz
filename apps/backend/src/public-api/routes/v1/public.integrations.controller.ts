@@ -117,15 +117,27 @@ export class PublicIntegrationsController {
       throw new HttpException({ msg: 'No file provided' }, 400);
     }
 
+    // The name the file had on the person's device: the library shows it and
+    // searches by it. Multer reads the header as latin1, clients send UTF-8.
+    const utf8 = Buffer.from(file.originalname || '', 'latin1').toString('utf8');
+    const originalName =
+      (utf8.includes('\uFFFD') ? file.originalname : utf8) || undefined;
+
     if (adjust === 'true') {
       return this._mediaService.saveUploadedFile(
         org.id,
         file.filename,
-        file.path
+        file.path,
+        originalName
       );
     }
 
-    return this._mediaService.saveFile(org.id, file.filename, file.path);
+    return this._mediaService.saveFile(
+      org.id,
+      file.filename,
+      file.path,
+      originalName
+    );
   }
 
   @Post('/upload-from-url')
@@ -305,6 +317,7 @@ export class PublicIntegrationsController {
         name: p.name,
         originalName: p.originalName,
         path: p.path,
+        alt: p.alt,
         createdAt: p.createdAt,
       })),
     };

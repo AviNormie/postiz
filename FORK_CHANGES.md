@@ -213,3 +213,13 @@ Not offered: `IntegrationRepository.updateNameAndUrl` (it filters by id alone).
 Files: `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`
 
 Re-check after a merge: the routes still compile against the services' signatures, and the app's `pnpm test:contract` passes (`test/contract/dashboard.test.ts` uses every route as its own organization and as another one). `AutopostDto.lastUrl` is optional in the DTO and required by the database: callers send `''`.
+
+## 14. A file's own name and alternative text on the public media routes
+
+**Why:** an app that keeps a media library through the public API could not show a file under the name it was uploaded with, nor search by it (`GET /media?search=` matches `originalName`, which the public upload never stored), and could not read back the alternative text it saved with `POST /media/information`.
+
+**How:** `POST /upload` passes the uploaded file's own name on to `MediaService.saveFile` / `saveUploadedFile`, which already take it. Multer reads the name from the header as latin1 while clients send UTF-8, so it is decoded as UTF-8 first (and left as it was when that does not give valid text). `GET /media` also returns `alt`.
+
+Files: `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`
+
+Re-check after a merge: the app's `pnpm test:contract` passes (`test/contract/media-library.test.ts` uploads a file and finds it by its name, and reads its alternative text from the list).
