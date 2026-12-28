@@ -63,6 +63,26 @@ import { GetOrgActivityDto } from '@gitroom/nestjs-libraries/dtos/analytics/get.
 import { ResetCreditsDto } from '@gitroom/nestjs-libraries/dtos/billing/reset.credits.dto';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import dayjs from 'dayjs';
+import { SignatureService } from '@gitroom/nestjs-libraries/database/prisma/signatures/signature.service';
+import { SignatureDto } from '@gitroom/nestjs-libraries/dtos/signature/signature.dto';
+import { SetsService } from '@gitroom/nestjs-libraries/database/prisma/sets/sets.service';
+import {
+  SetsDto,
+  UpdateSetsDto,
+} from '@gitroom/nestjs-libraries/dtos/sets/sets.dto';
+import { WebhooksService } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.service';
+import {
+  UpdateDto,
+  WebhooksDto,
+} from '@gitroom/nestjs-libraries/dtos/webhooks/webhooks.dto';
+import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.service';
+import { AutopostDto } from '@gitroom/nestjs-libraries/dtos/autopost/autopost.dto';
+import { CreateTagDto } from '@gitroom/nestjs-libraries/dtos/posts/create.tag.dto';
+import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.time.dto';
+import { IntegrationNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.name.dto';
+import { CustomerNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/customer.name.dto';
+import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
+import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 
 @ApiTags('Public API')
 @Controller('/public/v1')
@@ -78,7 +98,11 @@ export class PublicIntegrationsController {
     private _adminStatsService: AdminStatsService,
     private _organizationService: OrganizationService,
     private _clippingService: ClippingService,
-    private _subscriptionService: SubscriptionService
+    private _subscriptionService: SubscriptionService,
+    private _signatureService: SignatureService,
+    private _setsService: SetsService,
+    private _webhooksService: WebhooksService,
+    private _autopostService: AutopostService
   ) {}
 
   @Post('/upload')
@@ -347,6 +371,10 @@ export class PublicIntegrationsController {
               name: integration.customer.name,
             }
           : undefined,
+        // the name the platform gave, next to the one set here
+        platformName: integration.name,
+        time: JSON.parse(integration.postingTimes || '[]'),
+        additionalSettings: integration.additionalSettings || '[]',
       }));
   }
 
@@ -851,5 +879,343 @@ export class PublicIntegrationsController {
         throw new HttpException({ msg: 'Unexpected error' }, 500);
       }
     }
+  }
+
+  // What the dashboard does for an organization, for an app that works
+  // through an API key instead: each route is one call into the service the
+  // dashboard's own controller uses, with the key's organization. Plans are
+  // the calling app's business, so no policy is checked here.
+
+  // An update or delete of a row the organization does not have
+  private async own<T>(run: Promise<T>) {
+    try {
+      return await run;
+    } catch (err) {
+      if ((err as { code?: string })?.code === 'P2025') {
+        throw new HttpException({ msg: 'Not found' }, 404);
+      }
+      throw err;
+    }
+  }
+
+  // A post with every item of its thread, its tags and its settings
+  @Get('/posts/:id')
+  getPost(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._postsService.getPost(org.id, id);
+  }
+
+  @Get('/tags')
+  async getTags(@GetOrgFromRequest() org: Organization) {
+    Sentry.metrics.count('public_api-request', 1);
+    return { tags: await this._postsService.getTags(org.id) };
+  }
+
+  @Post('/tags')
+  createTag(@GetOrgFromRequest() org: Organization, @Body() body: CreateTagDto) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._postsService.createTag(org.id, body);
+  }
+
+  @Put('/tags/:id')
+  editTag(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: CreateTagDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._postsService.editTag(id, org.id, body));
+  }
+
+  @Delete('/tags/:id')
+  deleteTag(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._postsService.deleteTag(id, org.id));
+  }
+
+  @Get('/signatures')
+  getSignatures(@GetOrgFromRequest() org: Organization) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._signatureService.getSignaturesByOrgId(org.id);
+  }
+
+  @Post('/signatures')
+  createSignature(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: SignatureDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._signatureService.createOrUpdateSignature(org.id, body);
+  }
+
+  @Put('/signatures/:id')
+  async updateSignature(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: SignatureDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    // the service would write a new one under an id it does not find
+    const mine = await this._signatureService.getSignaturesByOrgId(org.id);
+    if (!mine.some((signature) => signature.id === id)) {
+      throw new HttpException({ msg: 'Not found' }, 404);
+    }
+    return this._signatureService.createOrUpdateSignature(org.id, body, id);
+  }
+
+  @Delete('/signatures/:id')
+  deleteSignature(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._signatureService.deleteSignature(org.id, id));
+  }
+
+  @Get('/sets')
+  getSets(@GetOrgFromRequest() org: Organization) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._setsService.getSets(org.id);
+  }
+
+  @Post('/sets')
+  createSet(@GetOrgFromRequest() org: Organization, @Body() body: SetsDto) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._setsService.createSet(org.id, body);
+  }
+
+  @Put('/sets')
+  async updateSet(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: UpdateSetsDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    // the service would write a new one under an id it does not find
+    const mine = await this._setsService.getSets(org.id);
+    if (!mine.some((set) => set.id === body.id)) {
+      throw new HttpException({ msg: 'Not found' }, 404);
+    }
+    return this._setsService.createSet(org.id, body);
+  }
+
+  @Delete('/sets/:id')
+  deleteSet(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._setsService.deleteSet(org.id, id));
+  }
+
+  // Posting times of a channel, in minutes after midnight UTC
+  @Post('/integrations/:id/time')
+  setIntegrationTime(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: IntegrationTimeDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._integrationService.setTimes(org.id, id, body));
+  }
+
+  // The name a channel is shown under here; an empty one gives the platform's back
+  @Put('/integrations/:id/name')
+  setIntegrationName(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: IntegrationNameDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(
+      this._integrationService.updateCustomName(org.id, id, body.name)
+    );
+  }
+
+  @Post('/integrations/:id/disable')
+  disableIntegration(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._integrationService.disableChannel(org.id, id));
+  }
+
+  @Post('/integrations/:id/enable')
+  enableIntegration(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(
+      this._integrationService.enableChannel(
+        org.id,
+        // @ts-ignore
+        org?.subscription?.totalChannels || pricing.FREE.channel,
+        id
+      )
+    );
+  }
+
+  // A provider's own preferences for a channel, as the JSON list it defines
+  @Post('/integrations/:id/settings')
+  async setIntegrationSettings(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body('additionalSettings') body: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    if (typeof body !== 'string') {
+      throw new HttpException({ msg: 'Invalid body' }, 400);
+    }
+    await this.own(
+      this._integrationService.updateProviderSettings(org.id, id, body)
+    );
+    return { id };
+  }
+
+  // Puts a channel in the group of this name, making the group when it is
+  // new; an empty name takes the channel out of its group. By name only: the
+  // service's change by group id does not check whose group it is.
+  @Put('/integrations/:id/group')
+  async setIntegrationGroup(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body('name') name: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    if (typeof name !== 'string') {
+      throw new HttpException({ msg: 'Invalid body' }, 400);
+    }
+    // the service makes the group before it looks for the channel
+    if (!(await this._integrationService.getIntegrationById(org.id, id))) {
+      throw new HttpException({ msg: 'Not found' }, 404);
+    }
+    return this.own(
+      this._integrationService.updateOnCustomerName(org.id, id, name.trim())
+    );
+  }
+
+  @Put('/groups/:id')
+  renameGroup(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: CustomerNameDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(
+      this._integrationService.updateCustomerName(org.id, id, body.name)
+    );
+  }
+
+  @Delete('/media/:id')
+  deleteMedia(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._mediaService.deleteMedia(org.id, id));
+  }
+
+  // A file's alternative text, and a video's thumbnail
+  @Post('/media/information')
+  saveMediaInformation(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: SaveMediaInformationDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._mediaService.saveMediaInformation(org.id, body));
+  }
+
+  @Get('/webhooks')
+  getWebhooks(@GetOrgFromRequest() org: Organization) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._webhooksService.getWebhooks(org.id);
+  }
+
+  @Post('/webhooks')
+  createWebhook(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: WebhooksDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._webhooksService.createWebhook(org.id, body);
+  }
+
+  @Put('/webhooks')
+  updateWebhook(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: UpdateDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._webhooksService.updateWebhook(org.id, body);
+  }
+
+  @Delete('/webhooks/:id')
+  deleteWebhook(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._webhooksService.deleteWebhook(org.id, id));
+  }
+
+  @Get('/autopost')
+  getAutoposts(@GetOrgFromRequest() org: Organization) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._autopostService.getAutoposts(org.id);
+  }
+
+  @Post('/autopost')
+  createAutopost(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: AutopostDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._autopostService.createAutopost(org.id, body);
+  }
+
+  @Put('/autopost/:id')
+  async updateAutopost(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: AutopostDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    // the service would write a new one under an id it does not find
+    const mine = await this._autopostService.getAutoposts(org.id);
+    if (!mine.some((autopost) => autopost.id === id)) {
+      throw new HttpException({ msg: 'Not found' }, 404);
+    }
+    return this._autopostService.createAutopost(org.id, body, id);
+  }
+
+  @Delete('/autopost/:id')
+  deleteAutopost(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(this._autopostService.deleteAutopost(org.id, id));
+  }
+
+  @Post('/autopost/:id/active')
+  setAutopostActive(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body('active') active: boolean
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(
+      this._autopostService.changeActive(org.id, id, active === true)
+    );
+  }
+
+  // The published posts of a channel with the numbers the platform gives each
+  @Get('/analytics/:integration/posts')
+  getIntegrationPostsAnalytics(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integration') integration: string,
+    @Query('date') date: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._postsService.getChannelPostsAnalytics(
+      org.id,
+      integration,
+      +date
+    );
   }
 }
