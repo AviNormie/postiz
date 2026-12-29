@@ -522,6 +522,7 @@
   "start_writing_your_post": "Bắt đầu viết bài của bạn để xem trước",
   "billing_other_account_subscribed": "Một tài khoản khác sử dụng email này đã có đăng ký đang hoạt động. Vui lòng đăng xuất và đăng nhập vào tài khoản đó để quản lý đăng ký của bạn.",
   "billing_stripe_load_failed": "Không thể tải biểu mẫu thanh toán. Vui lòng tắt trình chặn quảng cáo hoặc các tiện ích mở rộng bảo mật cho trang này và tải lại.",
+  "billing_checkout_failed": "Không thể tải biểu mẫu thanh toán. Vui lòng tải lại trang hoặc liên hệ với bộ phận hỗ trợ nếu lỗi vẫn tiếp diễn.",
   "already_subscribed": "Đã đăng ký",
   "ok": "OK",
   "billing_join_over": "Tham gia cùng hơn",
@@ -941,6 +942,7 @@
   "billing_discount_modal_still_active": "Gói đăng ký của bạn vẫn còn hiệu lực. Vui lòng chọn một trong các tùy chọn bên dưới để tiếp tục.",
   "billing_subscription_not_cancelled": "Gói đăng ký của bạn chưa được hủy",
   "billing_cancel_failed": "Chúng tôi không thể hủy gói đăng ký của bạn. Vui lòng thử lại hoặc liên hệ bộ phận hỗ trợ.",
+  "billing_discount_failed": "Chúng tôi không thể áp dụng ưu đãi giảm giá. Vui lòng liên hệ bộ phận hỗ trợ.",
   "no_analytics_to_show_for_this_channel": "Không có phân tích nào để hiển thị cho kênh này. Nếu bạn mong đợi thấy dữ liệu, hãy thử kết nối lại kênh.",
   "no_ai_credits_ask_admin": "Bạn không còn tín dụng AI. Vui lòng liên hệ quản trị viên của tổ chức bạn.",
   "connect_link_title": "{{brand}} muốn kết nối với {{platform}} của bạn",
@@ -1188,5 +1190,16 @@
   "auto_link_preview": "Tự động tạo thẻ xem trước liên kết",
   "auto_link_preview_description": "Đối với bài đăng trên Facebook và LinkedIn không có tệp đa phương tiện, thẻ xem trước sẽ được tạo cho liên kết đầu tiên trong nội dung bài đăng. Trên mỗi kênh, liên kết này hiển thị trong mục cài đặt “URL xem trước liên kết”. Bạn có thể thay đổi URL hoặc xóa URL để không hiển thị thẻ. Tính năng này áp dụng cho các bài đăng được tạo trong trình soạn thảo hoặc thông qua API công khai hay MCP.",
   "auto_link_preview_note": "URL được tự động điền bằng liên kết đầu tiên trong bài đăng. Hãy thay đổi URL để hiển thị thẻ khác hoặc xóa URL để không hiển thị thẻ.",
-  "sign_in_failed_try_again": "Không thể đăng nhập. Phiên đăng nhập có thể đã hết hạn hoặc tiếp tục trong một trình duyệt khác. Vui lòng thử lại."
+  "sign_in_failed_try_again": "Không thể đăng nhập. Phiên đăng nhập có thể đã hết hạn hoặc tiếp tục trong một trình duyệt khác. Vui lòng thử lại.",
+  "moltbook_reconnect_description": "Nhập khóa API hiện tại của {{account}}. Bạn có thể tạo khóa mới trong bảng điều khiển dành cho chủ sở hữu Moltbook.",
+  "moltbook_have_api_key": "Tôi đã có khóa API",
+  "moltbook_api_key_description": "Nhập khóa API của tác nhân Moltbook mà bạn đã xác nhận quyền sở hữu.",
+  "moltbook_api_key_not_usable": "Khóa API này không hợp lệ hoặc chưa có ai xác nhận quyền sở hữu tác nhân liên kết với khóa này.",
+  "on_the_facebook_screen_click_edit_settings_and_tick_your_pages": "Trên màn hình Facebook, hãy nhấp vào Chỉnh sửa cài đặt thay vì Tiếp tục, chọn chỉ cấp quyền cho các Trang hiện có, rồi đánh dấu vào những Trang bạn muốn kết nối và mọi doanh nghiệp sở hữu các Trang đó.",
+  "channel_reconnected": "Kênh đã được kết nối lại",
+  "enable": "Bật",
+  "not_now": "Để sau",
+  "channel_reconnected_enable": "Kênh hiện đang tắt. Bạn có muốn bật ngay không?",
+  "channel_reconnected_limit": "Kênh vẫn đang tắt vì bạn đã đạt đến giới hạn số lượng kênh của gói hiện tại. Để bật kênh này, hãy tắt một kênh khác hoặc nâng cấp gói của bạn.",
+  "channel_enable_failed": "Không thể bật kênh"
 }

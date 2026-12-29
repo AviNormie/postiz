@@ -522,6 +522,7 @@
   "start_writing_your_post": "Comece a escrever sua postagem para visualizar",
   "billing_other_account_subscribed": "Outra conta com este e-mail já possui uma assinatura ativa. Por favor, faça logout e acesse essa conta para gerenciar sua assinatura.",
   "billing_stripe_load_failed": "O formulário de pagamento não pôde ser carregado. Por favor, desative bloqueadores de anúncios ou extensões de privacidade para esta página e recarregue.",
+  "billing_checkout_failed": "Não foi possível carregar o formulário de pagamento. Atualize a página ou entre em contato com o suporte se o problema persistir.",
   "already_subscribed": "Já inscrito",
   "ok": "OK",
   "billing_join_over": "Junte-se a mais de",
@@ -941,6 +942,7 @@
   "billing_discount_modal_still_active": "Sua assinatura ainda está ativa. Escolha uma das opções abaixo para continuar.",
   "billing_subscription_not_cancelled": "Sua assinatura não foi cancelada",
   "billing_cancel_failed": "Não conseguimos cancelar sua assinatura. Por favor, tente novamente ou entre em contato com o suporte.",
+  "billing_discount_failed": "Não foi possível aplicar o desconto. Entre em contato com o suporte.",
   "no_analytics_to_show_for_this_channel": "Não há análises para mostrar neste canal. Se você esperava ver dados, tente reconectar o canal.",
   "no_ai_credits_ask_admin": "Você não tem mais créditos de IA. Por favor, peça a um administrador da sua organização.",
   "connect_link_title": "O {{brand}} quer se conectar ao seu {{platform}}",
@@ -1188,5 +1190,16 @@
   "auto_link_preview": "Cartões automáticos de prévia de links",
   "auto_link_preview_description": "Publicações sem mídia no Facebook e no LinkedIn recebem um cartão de prévia para o primeiro link no texto. Cada canal exibe esse link na configuração «URL da prévia do link», onde você pode alterá-lo ou apagar o conteúdo do campo para não exibir nenhum cartão. Isso se aplica a publicações criadas no editor, pela API pública ou pelo MCP.",
   "auto_link_preview_note": "O campo é preenchido automaticamente com o primeiro link da publicação. Altere o link para exibir outro cartão ou apague o conteúdo do campo para não exibir nenhum cartão.",
-  "sign_in_failed_try_again": "Não foi possível iniciar sua sessão. O login pode ter expirado ou continuado em outro navegador. Tente novamente."
+  "sign_in_failed_try_again": "Não foi possível iniciar sua sessão. O login pode ter expirado ou continuado em outro navegador. Tente novamente.",
+  "moltbook_reconnect_description": "Insira a chave de API atual de {{account}}. Você pode gerar uma nova no painel do proprietário do Moltbook.",
+  "moltbook_have_api_key": "Já tenho uma chave de API",
+  "moltbook_api_key_description": "Insira a chave de API do agente do Moltbook que você reivindicou.",
+  "moltbook_api_key_not_usable": "Esta chave de API é inválida ou o agente associado a ela ainda não foi reivindicado",
+  "on_the_facebook_screen_click_edit_settings_and_tick_your_pages": "Na tela do Facebook, clique em Editar configurações em vez de Continuar, escolha a opção de permitir o acesso apenas às Páginas atuais e marque as Páginas que deseja conectar, bem como todas as empresas proprietárias dessas Páginas.",
+  "channel_reconnected": "Canal reconectado",
+  "enable": "Ativar",
+  "not_now": "Agora não",
+  "channel_reconnected_enable": "O canal está desativado. Deseja ativá-lo agora?",
+  "channel_reconnected_limit": "O canal continua desativado porque você atingiu o limite de canais do seu plano. Para ativá-lo, desative outro canal ou mude para um plano superior.",
+  "channel_enable_failed": "Não foi possível ativar o canal"
 }

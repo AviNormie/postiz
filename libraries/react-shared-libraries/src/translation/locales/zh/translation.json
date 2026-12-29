@@ -522,6 +522,7 @@
   "start_writing_your_post": "开始写你的帖子以预览",
   "billing_other_account_subscribed": "此邮箱已关联其他账户并有有效订阅。请注销当前账户并使用该账户登录以管理您的订阅。",
   "billing_stripe_load_failed": "无法加载付款表单。请为此页面禁用广告拦截器或隐私扩展程序，然后重新加载。",
+  "billing_checkout_failed": "无法加载付款表单。请刷新页面；如果问题仍然存在，请联系客服。",
   "already_subscribed": "已订阅",
   "ok": "确定",
   "billing_join_over": "已有超过",
@@ -941,6 +942,7 @@
   "billing_discount_modal_still_active": "您的订阅仍在生效。请选择以下其中一个选项以继续。",
   "billing_subscription_not_cancelled": "您的订阅未被取消。",
   "billing_cancel_failed": "我们无法取消您的订阅。请重试或联系支持人员。",
+  "billing_discount_failed": "无法应用折扣。请联系客服。",
   "no_analytics_to_show_for_this_channel": "此频道暂无可显示的数据分析。如果您本应看到数据，请尝试重新连接该频道。",
   "no_ai_credits_ask_admin": "您的AI积分已用完。请联系您所在组织的管理员。",
   "connect_link_title": "{{brand}} 想要连接到您的 {{platform}}",
@@ -1188,5 +1190,16 @@
   "auto_link_preview": "自动生成链接预览卡片",
   "auto_link_preview_description": "未附加媒体的 Facebook 和 LinkedIn 帖子会根据正文中的第一个链接生成预览卡片。每个渠道都会在「链接预览网址」设置中显示该链接。你可以更换链接，也可以清空该设置以不显示卡片。此功能适用于通过编辑器、公共 API 和 MCP 创建的帖子。",
   "auto_link_preview_note": "默认填入帖子中的第一个链接。更换链接可显示另一张预览卡片，清空后则不显示卡片。",
-  "sign_in_failed_try_again": "无法登录。登录可能已过期，或已在其他浏览器中继续。请重试。"
+  "sign_in_failed_try_again": "无法登录。登录可能已过期，或已在其他浏览器中继续。请重试。",
+  "moltbook_reconnect_description": "请输入 {{account}} 当前的 API 密钥。你可以在 Moltbook 所有者控制面板中生成新的 API 密钥。",
+  "moltbook_have_api_key": "我已有 API 密钥",
+  "moltbook_api_key_description": "请输入您已认领的 Moltbook 智能体的 API 密钥。",
+  "moltbook_api_key_not_usable": "此 API 密钥无效，或其对应的智能体尚未被认领。",
+  "on_the_facebook_screen_click_edit_settings_and_tick_your_pages": "在 Facebook 界面上，点击“编辑设置”，不要点击“继续”。选择仅授权当前的公共主页，然后勾选要关联的公共主页以及拥有这些主页的所有企业。",
+  "channel_reconnected": "频道已重新连接",
+  "enable": "启用",
+  "not_now": "暂不",
+  "channel_reconnected_enable": "此频道目前处于停用状态，是否立即启用？",
+  "channel_reconnected_limit": "由于已达到套餐的频道数量上限，此频道仍处于停用状态。要启用此频道，请停用另一个频道或升级套餐。",
+  "channel_enable_failed": "无法启用此频道"
 }

@@ -127,7 +127,8 @@ export class PostsService {
   async getMissingContent(
     orgId: string,
     postId: string,
-    forceRefresh = false
+    forceRefresh = false,
+    cause = ''
   ): Promise<{ id: string; url: string }[]> {
     const post = await this._postRepository.getPostById(postId, orgId);
     if (!post || post.releaseId !== 'missing') {
@@ -155,7 +156,8 @@ export class PostsService {
       forceRefresh
     ) {
       const data = await this._refreshIntegrationService.refresh(
-        getIntegration
+        getIntegration,
+        cause
       );
       if (!data) {
         return [];
@@ -183,7 +185,7 @@ export class PostsService {
     } catch (e) {
       console.log(e);
       if (e instanceof RefreshToken) {
-        return this.getMissingContent(orgId, postId, true);
+        return this.getMissingContent(orgId, postId, true, e.message);
       }
     }
 
@@ -196,6 +198,15 @@ export class PostsService {
 
   async getPostTimeline(postId: string, orgId: string) {
     return this._postRepository.getPostTimeline(postId, orgId);
+  }
+
+  // Whether the post is on a channel of one of these providers
+  async isPostOfProviders(orgId: string, postId: string, providers: string[]) {
+    const post = await this._postRepository.getPostTimeline(postId, orgId);
+    return (
+      !!post?.integration &&
+      providers.includes(post.integration.providerIdentifier)
+    );
   }
 
   async updateReleaseId(orgId: string, postId: string, releaseId: string) {
@@ -232,6 +243,8 @@ export class PostsService {
       releaseId: string;
       releaseURL: string;
       settings: string;
+      publishDate: Date;
+      publishedAt?: Date | null;
       integration: Integration;
     }
   ) {
@@ -244,7 +257,8 @@ export class PostsService {
       post.releaseId,
       post.integration,
       JSON.parse(post.settings || '{}'),
-      post.releaseURL
+      post.releaseURL,
+      post.publishedAt || post.publishDate
     );
     if (
       !resolved ||
@@ -276,7 +290,8 @@ export class PostsService {
   async getReleaseURL(
     orgId: string,
     postId: string,
-    forceRefresh = false
+    forceRefresh = false,
+    cause = ''
   ): Promise<{
     releaseURL: string;
     pending?: boolean;
@@ -302,7 +317,8 @@ export class PostsService {
     // already resolved never reaches the platform
     if (forceRefresh) {
       const data = await this._refreshIntegrationService.refresh(
-        getIntegration
+        getIntegration,
+        cause
       );
       if (!data) {
         return { releaseURL: post.releaseURL, reconnect: true };
@@ -331,7 +347,7 @@ export class PostsService {
     } catch (e) {
       console.log(e);
       if (e instanceof RefreshToken && !forceRefresh) {
-        return this.getReleaseURL(orgId, postId, true);
+        return this.getReleaseURL(orgId, postId, true, e.message);
       }
     }
 
@@ -342,7 +358,8 @@ export class PostsService {
     orgId: string,
     postId: string,
     date: number,
-    forceRefresh = false
+    forceRefresh = false,
+    cause = ''
   ): Promise<AnalyticsData[] | { missing: true }> {
     const post = await this._postRepository.getPostById(postId, orgId);
     if (!post || !post.releaseId) {
@@ -374,7 +391,8 @@ export class PostsService {
       forceRefresh
     ) {
       const data = await this._refreshIntegrationService.refresh(
-        getIntegration
+        getIntegration,
+        cause
       );
       if (!data) {
         return [];
@@ -394,9 +412,9 @@ export class PostsService {
       }
     }
 
-    const getIntegrationData = await ioRedis.get(
-      `integration:${orgId}:${post.id}:${date}`
-    );
+    // A recurring or rescheduled post publishes again under the same id
+    const cacheKey = `integration:${orgId}:${post.id}:${post.releaseId}:${date}`;
+    const getIntegrationData = await ioRedis.get(cacheKey);
     if (getIntegrationData) {
       return JSON.parse(getIntegrationData);
     }
@@ -414,18 +432,23 @@ export class PostsService {
         )
       );
       await ioRedis.set(
-        `integration:${orgId}:${post.id}:${date}`,
+        cacheKey,
         JSON.stringify(loadAnalytics),
         'EX',
         !process.env.NODE_ENV || process.env.NODE_ENV === 'development'
           ? 1
-          : 3600
+          : // an empty result can be a failed request, don't keep it for long
+            (loadAnalytics.length &&
+              integrationProvider.analyticsCache?.(
+                post.publishedAt || post.publishDate
+              )) ||
+              3600
       );
       return loadAnalytics;
     } catch (e) {
       // Retry once with a refreshed token
       if (e instanceof RefreshToken && !forceRefresh) {
-        return this.checkPostAnalytics(orgId, postId, date, true);
+        return this.checkPostAnalytics(orgId, postId, date, true, e.message);
       }
       console.log(e);
     }
@@ -636,11 +659,17 @@ export class PostsService {
     return this._postRepository.getPosts(orgId, query);
   }
 
-  async getPostsPage(orgId: string, query: GetPostsDto, pageSize: number) {
+  async getPostsPage(
+    orgId: string,
+    query: GetPostsDto,
+    pageSize: number,
+    providers?: string[]
+  ) {
     const rows = await this._postRepository.getPosts(
       orgId,
       query,
-      !!query.includeAttachments
+      !!query.includeAttachments,
+      providers
     );
     const all = !query.includeAttachments
       ? rows
@@ -703,6 +732,7 @@ export class PostsService {
   async updateMedia(id: string, imagesList: any[], convertToJPEG = false) {
     try {
       let imageUpdateNeeded = false;
+      const convertedPaths: string[] = [];
       const getImageList = await Promise.all(
         (
           await Promise.all(
@@ -778,6 +808,7 @@ export class PostsService {
                 originalname: '',
                 encoding: '',
               });
+              convertedPaths.push(path);
 
               return {
                 ...m,
@@ -802,10 +833,13 @@ export class PostsService {
       );
 
       if (imageUpdateNeeded) {
-        await this._postRepository.updateImages(
+        const { organizationId: org } = await this._postRepository.updateImages(
           id,
           JSON.stringify(getImageList)
         );
+        for (const path of convertedPaths) {
+          await this._mediaService.saveHiddenFile(org, path);
+        }
       }
 
       return getImageList;

@@ -17,6 +17,7 @@ import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { isDisposableEmailDomain } from 'disposable-email-domains-js';
 import { isFakeDomain } from 'fakefilter';
+import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payment.service';
 
 @Injectable()
@@ -28,13 +29,25 @@ export class AuthService {
     private _providerManager: AuthProviderManager,
     private _attributionService: AttributionService,
     private _trackService: TrackService,
-    private _paymentService: PaymentService
+    private _paymentService: PaymentService,
+    private _mediaService: MediaService
   ) {}
 
-  // both packages ship their list and match subdomains of a listed domain
-  private isDisposableEmail(email: string) {
+  // both packages ship their list and match subdomains of a listed domain,
+  // BLOCKED_EMAIL_DOMAINS does the same for the domains they don't have (yet)
+  private isBlockedEmail(email: string) {
     const domain = email.split('@').pop();
-    return isDisposableEmailDomain(domain) || !!isFakeDomain(domain);
+    const isListed = (process.env.BLOCKED_EMAIL_DOMAINS || '')
+      .split(',')
+      .map((p) => p.trim().toLowerCase())
+      .filter(Boolean)
+      .some((p) => domain === p || domain.endsWith(`.${p}`));
+
+    return (
+      isListed ||
+      (process.env.DISALLOW_DISPOSABLE_EMAILS === 'true' &&
+        (isDisposableEmailDomain(domain) || !!isFakeDomain(domain)))
+    );
   }
 
   async canRegister(provider: string) {
@@ -62,10 +75,7 @@ export class AuthService {
       }
       if (body instanceof CreateOrgUserDto) {
         body.email = body.email.toLowerCase();
-        if (
-          process.env.DISALLOW_DISPOSABLE_EMAILS === 'true' &&
-          this.isDisposableEmail(body.email)
-        ) {
+        if (this.isBlockedEmail(body.email)) {
           throw new Error('This email domain is not allowed');
         }
       }
@@ -212,10 +222,7 @@ export class AuthService {
       return user;
     }
 
-    if (
-      process.env.DISALLOW_DISPOSABLE_EMAILS === 'true' &&
-      this.isDisposableEmail((providerUser.email || '').toLowerCase())
-    ) {
+    if (this.isBlockedEmail((providerUser.email || '').toLowerCase())) {
       throw new Error('This email domain is not allowed');
     }
 
@@ -453,7 +460,11 @@ export class AuthService {
       }
     }
 
-    await this._userService.deleteAccount(userId);
+    const { deletedOrgs } = await this._userService.deleteAccount(userId);
+    for (const org of deletedOrgs) {
+      // not awaited and never throws: the account is deleted either way
+      this._mediaService.startDeleteOrganizationMedia(org.id);
+    }
   }
 
   async forgotReturn(body: ForgotReturnPasswordDto) {

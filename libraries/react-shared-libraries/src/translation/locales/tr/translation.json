@@ -522,6 +522,7 @@
   "start_writing_your_post": "Önizleme için gönderinizi yazmaya başlayın",
   "billing_other_account_subscribed": "Bu e-posta ile başka bir hesapta zaten aktif bir abonelik var. Aboneliğinizi yönetmek için lütfen çıkış yapıp o hesaba giriş yapın.",
   "billing_stripe_load_failed": "Ödeme formu yüklenemedi. Lütfen bu sayfa için reklam engelleyicileri veya gizlilik eklentilerini devre dışı bırakıp sayfayı yeniden yükleyin.",
+  "billing_checkout_failed": "Ödeme formu yüklenemedi. Lütfen sayfayı yenileyin. Sorun devam ederse destek ekibiyle iletişime geçin.",
   "already_subscribed": "Zaten abone olundu",
   "ok": "Tamam",
   "billing_join_over": "Katılan",
@@ -941,6 +942,7 @@
   "billing_discount_modal_still_active": "Aboneliğiniz hâlâ aktif. Devam etmek için aşağıdaki seçeneklerden birini seçin.",
   "billing_subscription_not_cancelled": "Aboneliğiniz iptal edilmedi",
   "billing_cancel_failed": "Aboneliğinizi iptal edemedik. Lütfen tekrar deneyin veya destek ile iletişime geçin.",
+  "billing_discount_failed": "İndirimi uygulayamadık. Lütfen destek ekibiyle iletişime geçin.",
   "no_analytics_to_show_for_this_channel": "Bu kanal için gösterilecek analiz yok. Veri görmeyi bekliyorsanız, kanalı yeniden bağlamayı deneyin.",
   "no_ai_credits_ask_admin": "AI krediniz kalmadı. Lütfen kurumunuzun yöneticisine başvurun.",
   "connect_link_title": "{{brand}}, {{platform}} hesabınıza bağlanmak istiyor",
@@ -1188,5 +1190,16 @@
   "auto_link_preview": "Otomatik bağlantı önizleme kartları",
   "auto_link_preview_description": "Medya içermeyen Facebook ve LinkedIn gönderilerinde, gönderi metnindeki ilk bağlantı için bir önizleme kartı oluşturulur. Her kanal bu bağlantıyı “Bağlantı önizleme URL’si” ayarında gösterir. Bağlantıyı burada değiştirebilir veya kartın gösterilmemesi için alanı boş bırakabilirsiniz. Bu özellik düzenleyicide, herkese açık API aracılığıyla ve MCP üzerinden oluşturulan gönderiler için geçerlidir.",
   "auto_link_preview_note": "Bu alan, gönderideki ilk bağlantıyla otomatik olarak doldurulur. Başka bir önizleme kartı göstermek için bağlantıyı değiştirin. Kartın gösterilmemesi için alanı boş bırakın.",
-  "sign_in_failed_try_again": "Oturumunuz açılamadı. Oturum açma işleminin süresi dolmuş veya işlem başka bir tarayıcıda devam etmiş olabilir. Lütfen tekrar deneyin."
+  "sign_in_failed_try_again": "Oturumunuz açılamadı. Oturum açma işleminin süresi dolmuş veya işlem başka bir tarayıcıda devam etmiş olabilir. Lütfen tekrar deneyin.",
+  "moltbook_reconnect_description": "{{account}} hesabının geçerli API anahtarını girin. Moltbook hesap sahibi panelinden yeni bir anahtar oluşturabilirsiniz.",
+  "moltbook_have_api_key": "Zaten bir API anahtarım var",
+  "moltbook_api_key_description": "Sahipliğini üstlendiğiniz Moltbook aracısının API anahtarını girin.",
+  "moltbook_api_key_not_usable": "Bu API anahtarı geçersiz veya anahtarın ait olduğu aracının sahipliği henüz üstlenilmemiş",
+  "on_the_facebook_screen_click_edit_settings_and_tick_your_pages": "Facebook ekranında Devam Et yerine Ayarları Düzenle’ye tıklayın. Yalnızca mevcut Sayfalar için izin vermeyi seçin, ardından bağlamak istediğiniz Sayfaları ve bu Sayfaların sahibi olan işletmeleri işaretleyin.",
+  "channel_reconnected": "Kanal yeniden bağlandı",
+  "enable": "Etkinleştir",
+  "not_now": "Şimdi değil",
+  "channel_reconnected_enable": "Kanal şu anda devre dışı. Şimdi etkinleştirmek ister misiniz?",
+  "channel_reconnected_limit": "Planınızın kanal sınırına ulaştığınız için kanal hâlâ devre dışı. Bu kanalı etkinleştirmek için başka bir kanalı devre dışı bırakın veya planınızı yükseltin.",
+  "channel_enable_failed": "Kanal etkinleştirilemedi"
 }

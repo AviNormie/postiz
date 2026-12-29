@@ -522,6 +522,7 @@
   "start_writing_your_post": "プレビュー用に投稿を書き始めてください",
   "billing_other_account_subscribed": "このメールアドレスを持つ別のアカウントですでに有効なサブスクリプションがあります。サブスクリプションを管理するには、そのアカウントからサインアウトし、該当するアカウントでサインインしてください。",
   "billing_stripe_load_failed": "お支払いフォームを読み込めませんでした。このページの広告ブロッカーやプライバシー拡張機能を無効にして、再読み込みしてください。",
+  "billing_checkout_failed": "お支払いフォームを読み込めませんでした。ページを再読み込みしてください。問題が解消しない場合は、サポートにお問い合わせください。",
   "already_subscribed": "すでに登録済みです",
   "ok": "OK",
   "billing_join_over": "すでに参加している",
@@ -941,6 +942,7 @@
   "billing_discount_modal_still_active": "ご契約はまだ有効です。続けるには、以下のいずれかのオプションを選択してください。",
   "billing_subscription_not_cancelled": "ご契約はキャンセルされていません。",
   "billing_cancel_failed": "ご契約のキャンセルに失敗しました。再度お試しいただくか、サポートまでご連絡ください。",
+  "billing_discount_failed": "割引を適用できませんでした。サポートにお問い合わせください。",
   "no_analytics_to_show_for_this_channel": "このチャンネルに表示できる分析情報はありません。データが表示されるはずの場合は、チャンネルの再接続をお試しください。",
   "no_ai_credits_ask_admin": "AIクレジットが残っていません。組織の管理者にお問い合わせください。",
   "connect_link_title": "{{brand}} があなたの {{platform}} への接続を求めています",
@@ -1188,5 +1190,16 @@
   "auto_link_preview": "リンクプレビューカードの自動生成",
   "auto_link_preview_description": "メディアが添付されていないFacebookとLinkedInの投稿には、本文の最初のリンクに対応するプレビューカードが自動で追加されます。各チャンネルの「リンクプレビューURL」設定にそのリンクが表示されます。URLを変更すると別のリンクのカードが表示され、URLを削除するとカードは表示されません。この機能は、エディター、公開API、MCPで作成された投稿に適用されます。",
   "auto_link_preview_note": "投稿内の最初のリンクが自動で入力されます。別のリンクのカードを表示するにはURLを変更し、カードを表示しない場合はURLを削除してください。",
-  "sign_in_failed_try_again": "サインインできませんでした。有効期限が切れたか、別のブラウザで続行された可能性があります。もう一度お試しください。"
+  "sign_in_failed_try_again": "サインインできませんでした。有効期限が切れたか、別のブラウザで続行された可能性があります。もう一度お試しください。",
+  "moltbook_reconnect_description": "{{account}} の現在のAPIキーを入力してください。新しいAPIキーは、Moltbookのオーナーダッシュボードで生成できます。",
+  "moltbook_have_api_key": "APIキーをすでに持っています",
+  "moltbook_api_key_description": "所有権の確認が済んでいるMoltbookエージェントのAPIキーを入力してください。",
+  "moltbook_api_key_not_usable": "このAPIキーは無効か、対応するエージェントの所有権がまだ確認されていません。",
+  "on_the_facebook_screen_click_edit_settings_and_tick_your_pages": "Facebookの画面で［続行］ではなく［設定を編集］をクリックし、現在のページのみを対象とするオプションを選択して、連携したいページと、それらのページを所有するビジネスにチェックを入れてください。",
+  "channel_reconnected": "チャンネルが再接続されました",
+  "enable": "有効にする",
+  "not_now": "今はしない",
+  "channel_reconnected_enable": "このチャンネルは現在無効です。今すぐ有効にしますか？",
+  "channel_reconnected_limit": "ご利用のプランで許可されているチャンネル数の上限に達しているため、このチャンネルは無効のままです。有効にするには、別のチャンネルを無効にするか、プランをアップグレードしてください。",
+  "channel_enable_failed": "チャンネルを有効にできませんでした"
 }

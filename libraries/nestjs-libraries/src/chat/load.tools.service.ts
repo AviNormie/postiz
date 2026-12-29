@@ -7,6 +7,7 @@ import { array, object, string } from 'zod';
 import { ModuleRef } from '@nestjs/core';
 import { toolList } from '@gitroom/nestjs-libraries/chat/tools/tool.list';
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
+import type { SocialPlatform } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import dayjs from 'dayjs';
 
 export const AgentState = object({
@@ -22,19 +23,22 @@ const renderArray = (list: string[], show: boolean) => {
 export class LoadToolsService {
   constructor(private _moduleRef: ModuleRef) {}
 
-  async loadTools(mcpOnly = false) {
+  // With a platform: only the tools that can be limited to it, limited to it
+  async loadTools(mcpOnly = false, platform?: SocialPlatform) {
+    const tools = toolList
+      .map(
+        (p) => this._moduleRef.get(p, { strict: false }) as AgentToolInterface
+      )
+      .filter((p) => !!p.mcpOnly === mcpOnly);
+
     return (
       await Promise.all<{ name: string; tool: any }>(
-        toolList
-          .map(
-            (p) =>
-              this._moduleRef.get(p, { strict: false }) as AgentToolInterface
-          )
-          .filter((p) => !!p.mcpOnly === mcpOnly)
-          .filter((p) => !p.available || p.available())
+        tools
+          .filter((p) => !platform || p.perPlatform)
+          .filter((p) => !p.available || p.available(platform))
           .map(async (p) => ({
             name: p.name as string,
-            tool: await p.run(),
+            tool: await p.run(platform),
           }))
       )
     ).reduce(
@@ -42,7 +46,12 @@ export class LoadToolsService {
         ...all,
         [current.name]: current.tool,
       }),
-      {} as Record<string, any>
+      (platform
+        ? Object.assign(
+            {},
+            ...tools.map((p) => p.platformTools?.(platform) || {})
+          )
+        : {}) as Record<string, any>
     );
   }
 
