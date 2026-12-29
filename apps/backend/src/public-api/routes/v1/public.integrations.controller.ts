@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   HttpException,
   Param,
   Post,
@@ -51,7 +52,10 @@ import {
 } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { getValidationSchemas } from '@gitroom/nestjs-libraries/chat/validation.schemas.helper';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
-import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import {
+  NotEnoughScopes,
+  RefreshToken,
+} from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { PostValidationException } from '@gitroom/backend/api/routes/posts.validation.exception';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 import { SuperAdminGuard } from '@gitroom/backend/services/auth/super.admin.guard';
@@ -83,6 +87,10 @@ import { IntegrationNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/
 import { CustomerNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/customer.name.dto';
 import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
+import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
+import { MoltbookProvider } from '@gitroom/nestjs-libraries/integrations/social/moltbook.provider';
+import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
 
 @ApiTags('Public API')
 @Controller('/public/v1')
@@ -102,7 +110,8 @@ export class PublicIntegrationsController {
     private _signatureService: SignatureService,
     private _setsService: SetsService,
     private _webhooksService: WebhooksService,
-    private _autopostService: AutopostService
+    private _autopostService: AutopostService,
+    private _connectFinisher: NoAuthIntegrationsController
   ) {}
 
   @Post('/upload')
@@ -1230,5 +1239,352 @@ export class PublicIntegrationsController {
       integration,
       +date
     );
+  }
+
+  // A channel of the key's organization that is not deleted
+  private async ownChannel(orgId: string, id: string) {
+    const channel = await this._integrationService.getIntegrationById(
+      orgId,
+      id
+    );
+    if (!channel || channel.deletedAt) {
+      throw new HttpException({ msg: 'Not found' }, 404);
+    }
+    return channel;
+  }
+
+  // Automations: what a channel does by itself once a post is out (repost or
+  // comment at N likes). Saved plugs run from the post workflow.
+  @Get('/plugs')
+  getPlugs() {
+    Sentry.metrics.count('public_api-request', 1);
+    return { plugs: this._integrationManager.getAllPlugs() };
+  }
+
+  @Get('/integrations/:id/plugs')
+  async getChannelPlugs(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    await this.ownChannel(org.id, id);
+    return this._integrationService.getPlugsByIntegrationId(org.id, id);
+  }
+
+  // createOrUpdatePlug does not check that the channel is the organization's,
+  // and the post workflow runs the function by name: both are checked here
+  @Post('/integrations/:id/plugs')
+  async saveChannelPlug(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: PlugDto
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    const channel = await this.ownChannel(org.id, id);
+    const known = this._integrationManager
+      .getAllPlugs()
+      .find((p) => p.identifier === channel.providerIdentifier)
+      ?.plugs.some((p: { methodName: string }) => p.methodName === body.func);
+    if (!known) {
+      throw new HttpException(
+        { msg: 'This channel has no automation of that name' },
+        400
+      );
+    }
+    return this._integrationService.createOrUpdatePlug(org.id, id, body);
+  }
+
+  @Put('/plugs/:id/activate')
+  setPlugActive(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body('status') status: boolean
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this.own(
+      this._integrationService.changePlugActivation(org.id, id, status === true)
+    );
+  }
+
+  // What other channels can do after a post of this platform (the keys that
+  // choose them travel in the post's settings)
+  @Get('/internal-plugs/:identifier')
+  getInternalPlugs(@Param('identifier') identifier: string) {
+    Sentry.metrics.count('public_api-request', 1);
+    if (
+      !this._integrationManager.getAllowedSocialsIntegrations().includes(identifier)
+    ) {
+      throw new HttpException({ msg: 'Not found' }, 404);
+    }
+    const { internalPlugs } = this._integrationManager.getInternalPlugs(identifier);
+    return {
+      internalPlugs: internalPlugs.map((p: any) => ({
+        ...p,
+        fields: p.fields.map((f: any) => ({
+          ...f,
+          validation: f?.validation?.toString(),
+        })),
+      })),
+    };
+  }
+
+  // How each platform connects. The same list the dashboard's add-channel
+  // screen is built from, hidden providers left out.
+  @Get('/providers')
+  async getProviders() {
+    Sentry.metrics.count('public_api-request', 1);
+    const { social } = await this._integrationManager.getAllIntegrations();
+    const linkable = this._integrationManager.getLinkableSocialsIntegrations();
+    return social.map((p) => {
+      const customFields = 'customFields' in p ? p.customFields : undefined;
+      return {
+        identifier: p.identifier,
+        name: p.name,
+        connect: linkable.includes(p.identifier)
+          ? 'link'
+          : customFields
+          ? 'fields'
+          : p.identifier === 'telegram' || p.identifier === 'moltbook'
+          ? p.identifier
+          : 'other',
+        ...(customFields ? { customFields } : {}),
+      };
+    });
+  }
+
+  // The connect of the credential and web3 providers is finished by the code
+  // the dashboard's connect page runs (channel limit, "already connected as
+  // another channel", reconnect rules). Only what the person typed is
+  // different, and it never goes into a message or a log here.
+  private async finishConnect(
+    identifier: string,
+    state: string,
+    code: string,
+    refresh?: string
+  ) {
+    try {
+      const saved = await this._connectFinisher.connectSocialInternal(
+        identifier,
+        { state, code, timezone: '0', refresh, confirmed: true },
+        {} as any
+      );
+      return { id: saved.id };
+    } catch (err) {
+      if (err instanceof NotEnoughScopes) {
+        throw new HttpException({ msg: err.message }, 400);
+      }
+      throw new HttpException(
+        {
+          msg:
+            (err instanceof HttpException && err.message) ||
+            'Could not connect this channel',
+        },
+        400
+      );
+    }
+  }
+
+  private async startConnectState(
+    orgId: string,
+    provider: { identifier: string },
+    state: string,
+    codeVerifier: string,
+    refresh?: string
+  ) {
+    await ioRedis.set(`organization:${state}`, orgId, 'EX', 3600);
+    await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
+    await ioRedis.set(`provider:${state}`, provider.identifier, 'EX', 3600);
+    if (refresh) {
+      await ioRedis.set(`refresh:${state}`, refresh, 'EX', 3600);
+    }
+  }
+
+  private async endConnectState(state: string) {
+    await ioRedis.del(
+      `organization:${state}`,
+      `login:${state}`,
+      `provider:${state}`,
+      `refresh:${state}`
+    );
+  }
+
+  @Post('/integrations/:provider/credentials')
+  @CheckPolicies([AuthorizationActions.Create, Sections.CHANNEL])
+  async connectWithCredentials(
+    @GetOrgFromRequest() org: Organization,
+    @Param('provider') identifier: string,
+    @Body() body: { fields?: Record<string, unknown>; refresh?: string }
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    const manager = this._integrationManager;
+    const provider =
+      manager.getAllowedSocialsIntegrations().includes(identifier) &&
+      !manager.isHiddenProvider(identifier)
+        ? manager.getSocialIntegration(identifier)
+        : undefined;
+    if (!provider || !(provider.customFields || identifier === 'moltbook')) {
+      throw new HttpException(
+        { msg: 'This channel type does not connect with typed details' },
+        400
+      );
+    }
+
+    const typed = body?.fields;
+    if (!typed || typeof typed !== 'object' || Array.isArray(typed)) {
+      throw new HttpException({ msg: 'fields must be an object' }, 400);
+    }
+
+    // the code the dashboard's form sends: the typed fields as base64 JSON
+    // (a missing one takes the form's default), moltbook's key as it is
+    let code: string;
+    if (provider.customFields) {
+      const picked: Record<string, string> = {};
+      for (const field of await provider.customFields()) {
+        const value = typed[field.key] ?? field.defaultValue;
+        if (typeof value !== 'string') {
+          throw new HttpException(
+            { msg: `The field ${field.key} is missing` },
+            400
+          );
+        }
+        picked[field.key] = value;
+      }
+      code = Buffer.from(JSON.stringify(picked)).toString('base64');
+    } else {
+      if (typeof typed.apiKey !== 'string' || !typed.apiKey) {
+        throw new HttpException({ msg: 'The field apiKey is missing' }, 400);
+      }
+      code = typed.apiKey;
+    }
+
+    // a reconnect: a channel of this organization on the same platform
+    let refresh: string | undefined;
+    if (body.refresh) {
+      if (typeof body.refresh !== 'string') {
+        throw new HttpException({ msg: 'refresh must be a channel id' }, 400);
+      }
+      const channel = await this.ownChannel(org.id, body.refresh);
+      if (channel.providerIdentifier !== identifier) {
+        throw new HttpException(
+          { msg: 'That channel belongs to another platform' },
+          400
+        );
+      }
+      refresh = channel.internalId;
+    }
+
+    const { state, codeVerifier } = await provider.generateAuthUrl();
+    await this.startConnectState(org.id, provider, state, codeVerifier, refresh);
+    try {
+      return await this.finishConnect(identifier, state, code, refresh);
+    } finally {
+      // a typed connect is one try: the caller sends the details again
+      await this.endConnectState(state);
+    }
+  }
+
+  // Telegram: add the bot to the chat, send it the word, then connect. What
+  // links a chat to this call is the word: whoever sends it to the bot owns
+  // the chat that comes back, and only the call that made the word knows it.
+  @Get('/integrations/telegram/link')
+  @CheckPolicies([AuthorizationActions.Create, Sections.CHANNEL])
+  async getTelegramLink(@GetOrgFromRequest() org: Organization) {
+    Sentry.metrics.count('public_api-request', 1);
+    const telegram = new TelegramProvider();
+    let links: Awaited<ReturnType<TelegramProvider['getBotLinks']>>;
+    try {
+      links = await telegram.getBotLinks();
+    } catch {
+      throw new HttpException(
+        { msg: 'Telegram is not set up on this engine' },
+        400
+      );
+    }
+    const { state, codeVerifier } = await telegram.generateAuthUrl();
+    await this.startConnectState(org.id, telegram, state, codeVerifier);
+    return { ...links, word: codeVerifier, state };
+  }
+
+  // Same as the dashboard's route: it reads the bot's updates (all of them,
+  // the bot is shared) and answers only for the word that was asked for.
+  @Get('/integrations/telegram/updates')
+  async getTelegramUpdates(@Query() query: { word?: string; id?: string }) {
+    Sentry.metrics.count('public_api-request', 1);
+    if (!query.word || typeof query.word !== 'string') {
+      throw new HttpException({ msg: 'word is missing' }, 400);
+    }
+    try {
+      return await new TelegramProvider().getBotId({
+        word: query.word,
+        ...(query.id ? { id: Number(query.id) } : {}),
+      });
+    } catch {
+      throw new HttpException({ msg: 'Telegram did not answer' }, 400);
+    }
+  }
+
+  @Post('/integrations/telegram/connect')
+  @CheckPolicies([AuthorizationActions.Create, Sections.CHANNEL])
+  async connectTelegram(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: { state?: string; chatId?: number | string }
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    const { state, chatId } = body || {};
+    if (typeof state !== 'string' || !state || !chatId) {
+      throw new HttpException({ msg: 'state and chatId are needed' }, 400);
+    }
+    // the state belongs to the organization that asked for the link
+    if (
+      (await ioRedis.get(`organization:${state}`)) !== org.id ||
+      (await ioRedis.get(`provider:${state}`)) !== 'telegram'
+    ) {
+      throw new HttpException({ msg: 'Not found' }, 404);
+    }
+    const saved = await this.finishConnect('telegram', state, String(chatId));
+    await this.endConnectState(state);
+    return saved;
+  }
+
+  @Post('/integrations/moltbook/register')
+  async registerMoltbook(
+    @Body() body: { name?: string; description?: string }
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    if (typeof body?.name !== 'string' || typeof body?.description !== 'string') {
+      throw new HttpException({ msg: 'name and description are needed' }, 400);
+    }
+    try {
+      const result = await new MoltbookProvider().registerAgent(
+        body.name,
+        body.description
+      );
+      return {
+        apiKey: result.api_key,
+        claimUrl: result.claim_url,
+        verificationCode: result.verification_code,
+      };
+    } catch (err: any) {
+      throw new HttpException(
+        { msg: err?.message || 'Registration failed' },
+        400
+      );
+    }
+  }
+
+  // The key goes in the body, not the address: addresses end up in access logs
+  @Post('/integrations/moltbook/status')
+  @HttpCode(200)
+  async getMoltbookStatus(@Body('apiKey') apiKey: string) {
+    Sentry.metrics.count('public_api-request', 1);
+    if (typeof apiKey !== 'string' || !apiKey) {
+      throw new HttpException({ msg: 'apiKey is needed' }, 400);
+    }
+    try {
+      const result = await new MoltbookProvider().checkAgentStatus(apiKey);
+      return { claimed: result?.status === 'claimed' };
+    } catch {
+      return { claimed: false };
+    }
   }
 }

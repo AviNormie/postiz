@@ -11,6 +11,7 @@ import { CodesService } from '@gitroom/nestjs-libraries/services/codes.service';
 import { PublicIntegrationsController } from '@gitroom/backend/public-api/routes/v1/public.integrations.controller';
 import { PublicAuthMiddleware } from '@gitroom/backend/services/auth/public.auth.middleware';
 import { SuperAdminGuard } from '@gitroom/backend/services/auth/super.admin.guard';
+import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
 
 const authenticatedController = [PublicIntegrationsController];
 @Module({
@@ -26,6 +27,8 @@ const authenticatedController = [PublicIntegrationsController];
     CodesService,
     IntegrationManager,
     SuperAdminGuard,
+    // not a route here: the public credentials routes finish a connect with it
+    NoAuthIntegrationsController,
   ],
   get exports() {
     return [...this.imports, ...this.providers];

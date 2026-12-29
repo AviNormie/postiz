@@ -71,7 +71,8 @@ export class NoAuthIntegrationsController {
     }
   }
 
-  private async connectSocialInternal(
+  // also called by the public API's credentials routes
+  async connectSocialInternal(
     integration: string,
     body: ConnectIntegrationDto,
     req: Request

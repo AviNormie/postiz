@@ -233,3 +233,33 @@ Re-check after a merge: the app's `pnpm test:contract` passes (`test/contract/me
 Files: `apps/frontend/src/components/launches/connect.skin.tsx`, `apps/frontend/src/app/global.scss`
 
 Re-check after a merge: nothing upstream touches these lines. When the app changes a font again (`src/app/[locale]/layout.tsx` and `--body-font` in its `globals.css`), change it here too.
+
+## 16. Automations and typed-credential connects on the public API
+
+**Why:** upstream offers "plugs" (repost or comment when a post reaches N likes; other channels reposting or commenting after a post) and the connect flows of platforms without an OAuth redirect (Bluesky, Nostr, Lemmy, Dev.to, Hashnode, WordPress, Listmonk, Medium with typed fields; Telegram and Moltbook with small flows of their own) only to its own dashboard, which signs in as a user. An app that works through an organization's API key could reach none of them.
+
+**How:** new routes in the public controller, each one a thin call into what the dashboard already uses, always with the key's organization. Connecting does not copy the connect code: `PublicApiModule` also provides `NoAuthIntegrationsController`, and the credentials routes make a state in Redis (as `GET /integrations/social/:integration` does), then call its `connectSocialInternal` (the handler behind `POST /integrations/social-connect/:integration`, now public instead of private) with `confirmed: true`. So the same `authenticate`, channel limit, "already connected as another channel" refusal, reconnect rules and refresh workflow apply. The typed fields become `code` the way the dashboard's form does it: base64 of the JSON of the provider's `customFields` keys (a missing one takes the form's default); Moltbook's key is the code as it is.
+
+| Area | Routes under `/public/v1` | Service |
+|---|---|---|
+| Automations | `GET /plugs`, `GET /integrations/:id/plugs`, `POST /integrations/:id/plugs`, `PUT /plugs/:id/activate`, `GET /internal-plugs/:identifier` | `IntegrationManager`, `IntegrationService` |
+| How each platform connects | `GET /providers` | `IntegrationManager` |
+| Typed credentials | `POST /integrations/:provider/credentials` (`{ fields, refresh? }`) | `connectSocialInternal` |
+| Telegram | `GET /integrations/telegram/link`, `GET /integrations/telegram/updates?word=`, `POST /integrations/telegram/connect` (`{ state, chatId }`) | `TelegramProvider`, `connectSocialInternal` |
+| Moltbook | `POST /integrations/moltbook/register`, `POST /integrations/moltbook/status` (`{ apiKey }`; the dashboard's route takes the key in the query string, this one in the body so it stays out of access logs) | `MoltbookProvider` |
+
+Post automations ("internal plugs") are not a route: they are keys in a post's `settings` (`plug--<identifier>--integrations`, `--delay`, `--active`), which the public `POST /posts` already keeps (checked on the live engine: no settings DTO strips unknown keys, and `GET /posts/:id` gives them back). The workflow does not read `--active`: a plug runs whenever `--integrations` is not empty.
+
+Care points:
+
+- A channel of another organization answers 404 `{ msg: 'Not found' }`. `IntegrationRepository.createOrUpdatePlug` filters by organization only inside `where`, so for a channel of another organization it would create a row owned by the caller on that channel: the route checks the channel first. `changePlugActivation` filters by organization and id (404 through `own`).
+- The post workflow runs a saved plug's function by name on the provider, so `POST /integrations/:id/plugs` only accepts a `func` that is one of the channel's provider's plugs (400).
+- `refresh` in the credentials route must be a channel of the organization and of the same platform (404 / 400). Anything else the shared connect refuses (a different account on reconnect, another provider's channel with the same id, the channel limit) comes back as 400 `{ msg }`.
+- What the person typed is never put in a message or a log by these routes, and the state in Redis is deleted after every try. Errors are the provider's own plain reasons. The provider's own `authenticate` may log (Bluesky prints the error it caught); that is upstream's code and was not changed.
+- Providers that take a server address go through their own `authenticate` (Bluesky checks it with the SSRF guard first); there is no HTTP call of ours.
+- Telegram: the bot is one for the whole engine, and `updates` reads all its updates, as the dashboard's route does. What keeps one organization from another's chat is the word: 10 random characters made by `link` and known only to the caller; the chat comes back only for the word asked about, and `connect` needs the `state` that `link` made for the same organization (another organization's state answers 404).
+- The channel limit is the dashboard's: `@CheckPolicies` on the routes, and `connectSocialInternal` checks it again for a channel that is new.
+
+Files: `apps/backend/src/public-api/routes/v1/public.integrations.controller.ts`, `apps/backend/src/public-api/public.api.module.ts`, `apps/backend/src/api/routes/no.auth.integrations.controller.ts` (`connectSocialInternal` public)
+
+Re-check after a merge: `connectSocialInternal` keeps the body `{ state, code, timezone, refresh, confirmed }` and the Redis keys `organization:`, `login:`, `provider:`, `refresh:` (the credentials routes make them), `getAllPlugs` still lists `methodName`, and the app's `pnpm test:contract` passes.
