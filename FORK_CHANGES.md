@@ -1,6 +1,6 @@
 # Fork changes
 
-This repository is a public fork of [gitroomhq/postiz-app](https://github.com/gitroomhq/postiz-app) (AGPL-3.0), based on `v2.31.0` (moved from `v2.30.0`; v2.31.0 adds `PUT /public/v1/posts/:id/date`). It runs as the posting engine behind a separate app; customers only see the pages that connect a social account. Every change from upstream is listed here. When merging an upstream release, re-check each entry's files and the "Re-check" notes.
+This repository is a public fork of [gitroomhq/postiz-app](https://github.com/gitroomhq/postiz-app) (AGPL-3.0), based on `v2.31.0` (moved from `v2.30.0`; v2.31.0 adds `PUT /public/v1/posts/:id/date`). Since 2026-12-29 it also has upstream's `main` up to `98ecd96` (54 commits after v2.31.0, merged without conflicts; no release tag yet). It runs as the posting engine behind a separate app; customers only see the pages that connect a social account. Every change from upstream is listed here. When merging an upstream release, re-check each entry's files and the "Re-check" notes.
 
 ## 1. Brand on the connect pages
 
