@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   HttpException,
   Param,
   Post,
@@ -1571,9 +1572,14 @@ export class PublicIntegrationsController {
     }
   }
 
-  @Get('/integrations/moltbook/status')
-  async getMoltbookStatus(@Query('apiKey') apiKey: string) {
+  // The key goes in the body, not the address: addresses end up in access logs
+  @Post('/integrations/moltbook/status')
+  @HttpCode(200)
+  async getMoltbookStatus(@Body('apiKey') apiKey: string) {
     Sentry.metrics.count('public_api-request', 1);
+    if (typeof apiKey !== 'string' || !apiKey) {
+      throw new HttpException({ msg: 'apiKey is needed' }, 400);
+    }
     try {
       const result = await new MoltbookProvider().checkAgentStatus(apiKey);
       return { claimed: result?.status === 'claimed' };

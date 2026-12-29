@@ -246,7 +246,7 @@ Re-check after a merge: nothing upstream touches these lines. When the app chang
 | How each platform connects | `GET /providers` | `IntegrationManager` |
 | Typed credentials | `POST /integrations/:provider/credentials` (`{ fields, refresh? }`) | `connectSocialInternal` |
 | Telegram | `GET /integrations/telegram/link`, `GET /integrations/telegram/updates?word=`, `POST /integrations/telegram/connect` (`{ state, chatId }`) | `TelegramProvider`, `connectSocialInternal` |
-| Moltbook | `POST /integrations/moltbook/register`, `GET /integrations/moltbook/status?apiKey=` | `MoltbookProvider` |
+| Moltbook | `POST /integrations/moltbook/register`, `POST /integrations/moltbook/status` (`{ apiKey }`; the dashboard's route takes the key in the query string, this one in the body so it stays out of access logs) | `MoltbookProvider` |
 
 Post automations ("internal plugs") are not a route: they are keys in a post's `settings` (`plug--<identifier>--integrations`, `--delay`, `--active`), which the public `POST /posts` already keeps (checked on the live engine: no settings DTO strips unknown keys, and `GET /posts/:id` gives them back). The workflow does not read `--active`: a plug runs whenever `--integrations` is not empty.
 
